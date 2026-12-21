@@ -41,9 +41,9 @@ struct Stwi {
 static_assert(offsetof(Stwi, master) == 0x14 && offsetof(Stwi, busy) == 0x2c);
 
 struct Endpoint {
-    unsigned tick, generation, advertisementAt, waitAt, joinAt, peerLeftAt, lastTx24Tick;
+    unsigned tick, generation, advertisementAt, waitAt, joinAt, peerLeftAt, lastTx24Tick, idleReplyAt;
     u32 id, peer, candidate, joining, lastPeer;
-    bool hosting, scanning, parent, waiting, lost, emptyReply, peerLeft, disconnected, gotPayload, hasPendingTx24;
+    bool hosting, scanning, parent, waiting, lost, emptyReply, peerLeft, disconnected, gotPayload, hasPendingTx24, idleReplyPending;
     u8 event, eventLength;
     u32 eventData;
     unsigned payloadRead, payloadWrite;
@@ -80,7 +80,7 @@ struct RsState {
 constexpr u32 kRsAdvMagic = 0x52534C4Bu; // "RSLK"
 constexpr u32 kRsGoMagic  = 0x5253474Fu; // "RSGO"
 constexpr u32 kRsGLinkSize = 0xFC0u;
-extern "C" [[gnu::used]] const char gGbr3RfuBuildTag[] = "GBR3_RFU_v1.4_onl";
+extern "C" [[gnu::used]] const char gGbr3RfuBuildTag[] = "GBR3_RFU_v1.5.4";
 
 extern "C" {
 [[gnu::section(".ewram.bss")]] Mailbox gRfuMailbox;
@@ -197,6 +197,8 @@ static inline void ldiagLatch(u32) {}
     state.peerLeft = false;
     state.gotPayload = false;
     state.hasPendingTx24 = false;
+    state.idleReplyPending = false;
+    state.idleReplyAt = 0;
     state.lastTx24Tick = 0;
     state.payloadRead = state.payloadWrite = 0;
     state.lastTx.length = 0;
@@ -243,7 +245,8 @@ static inline void ldiagLatch(u32) {}
     dc_invalidateLine(&gRfuMailbox);
     state.id = gRfuMailbox.endpoint | (++state.generation & 15);
     state.peer = state.candidate = state.joining = 0;
-    state.hosting = state.scanning = state.parent = state.waiting = state.lost = state.emptyReply = state.peerLeft = state.disconnected = state.gotPayload = state.hasPendingTx24 = false;
+    state.hosting = state.scanning = state.parent = state.waiting = state.lost = state.emptyReply = state.peerLeft = state.disconnected = state.gotPayload = state.hasPendingTx24 = state.idleReplyPending = false;
+    state.idleReplyAt = 0;
     state.lastTx24Tick = 0;
     state.event = 0;
     state.payloadRead = state.payloadWrite = 0;
@@ -318,7 +321,19 @@ static inline void ldiagLatch(u32) {}
                 // directions. A zero-length reply completes the parent's wait
                 // immediately instead of stalling for kParentWait.
                 if (!state.parent && msg.length == 2 && msg.words[0] == 1 && msg.words[1] == 0xff)
+                {
+                    state.idleReplyPending = false;
                     send(Payload, state.peer);
+                }
+                else if (!state.parent && !state.idleReplyPending)
+                {
+                    // For non-null parent frames (local and online), if the child
+                    // has no real 0x24/0x37 payload within 1 VBlank (~16 ms), send
+                    // a zero-length reply so the parent does not stall for
+                    // kParentWait during trade animations.
+                    state.idleReplyPending = true;
+                    state.idleReplyAt = state.tick + 1u;
+                }
             }
         }
     }
@@ -476,6 +491,7 @@ static inline void ldiagLatch(u32) {}
         packet.words[0] = w0;
         if (state.peer && bytes)
         {
+            state.idleReplyPending = false;
             if (gRfuMailbox.online.enabled)
                 sendOnlineTx(command == 0x24, samePayload);
             else
@@ -515,6 +531,7 @@ static inline void ldiagLatch(u32) {}
         ok = (state.peer && state.lastTx.length) || state.disconnected;
         if (state.peer && state.lastTx.length)
         {
+            state.idleReplyPending = false;
             if (gRfuMailbox.online.enabled)
                 sendOnlineTx(false, false);
             else
@@ -1141,6 +1158,19 @@ extern "C" [[gnu::section(".ewram")]] void rfu_vblank()
     pump();
     if (state.hasPendingTx24)
         sendOnlineTx(false, false);
+    if (!state.parent && state.peer &&
+        state.idleReplyPending && static_cast<s32>(state.tick - state.idleReplyAt) >= 0)
+    {
+        state.idleReplyPending = false;
+        bool canSend = true;
+        if (gRfuMailbox.online.enabled)
+        {
+            dc_invalidateRange(&gRfuMailbox.outTail, sizeof(Index));
+            canSend = (gRfuMailbox.outHead.value - gRfuMailbox.outTail.value) < 2u;
+        }
+        if (canSend)
+            send(Payload, state.peer);
+    }
     if (state.peerLeft && state.payloadRead == state.payloadWrite &&
         state.tick - state.peerLeftAt >= (state.parent ? kLeaveGrace : 6u))
         disconnect(RFUD_DOWN_LEAVE);

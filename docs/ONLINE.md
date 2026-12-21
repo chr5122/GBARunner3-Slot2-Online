@@ -2,6 +2,15 @@
 
 [返回首页](../README.md) · [中继脚本](../relay/gbr3_relay.py) · [配置模板](../wifi.ini.example) · [Celio 桥接](../celio-bridge/)
 
+## Switch
+
+先给 ESP32-S3 [安装 Link Mini v0.4.0](https://github.com/chr5122/GBR3-Link-Mini/blob/main/INSTALL.md)。板子配置完成后只需 USB 供电。联机时无需公网中继、Celio 或电脑。
+
+1. NDSL 使用 v1.5.4，选择本地模式，按 `L + R + X` 打开绿框无线。到火红／叶绿无线俱乐部选择双人交换并当组长。
+2. 确认附近只有自己的交换房间。按住板上的 BOOT 约一秒后松开，准备就绪后让 Switch 加入。
+3. 如有串口监测，`NATIVE joined rel=1` 表示掌机与 ESP32-S3 已开启本地可靠传输。若显示 `rel=0`，检查掌机启动的文件和板上版本。
+4. 使用备份过的存档进行测试。核对双方训练家与队伍，双方保存结束后再退出。此组合的实机记录仅覆盖本地双人交换。
+
 ## 两台掌机直接联机
 
 请先备份双方存档，确认两款游戏、语言版本和修订号支持所选功能。两端使用同一版固件，选择相同的联机模式。
@@ -44,7 +53,7 @@ python3 relay/gbr3_relay.py --host 0.0.0.0 --port 37373
 
 ## 验证范围
 
-[v1.4](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.4) 记录了 NDSL 与 3DS 跨网交换。[v1.5](../RELEASE_NOTES.md) 延续这套联机功能，发布记录重点验证 NDSL 双内核启动和存档。[Celio](../celio-bridge/README.md) 另有 v1.4 实机测试记录，使用 `L + R + Y`。报告问题时请写明固件、主机、游戏修订号、联机方式、主客顺序和双方最后正常的画面。
+[v1.4](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.4) 记录了 NDSL 与 3DS 跨网交换。[v1.5](archive/RELEASE_NOTES_v1.5.md) 延续这套联机功能，发布记录重点验证 NDSL 双内核启动和存档。[Celio](../celio-bridge/README.md) 另有 v1.4 实机测试记录，使用 `L + R + Y`。报告问题时请写明固件、主机、游戏修订号、联机方式、主客顺序和双方最后正常的画面。
 
 ## English
 

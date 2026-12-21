@@ -66,7 +66,11 @@
 
 - 单个程序根据启动参数和 Slot-2 卡带选择内核。卡带没有匹配的汉化补丁时可直接运行原版。
 - 卡带 Flash 等待期间继续响应音频中断。SD 存档采用 512 字节分块和数据同步，两条路径均跳过未变化的数据。
-- [发布说明](../RELEASE_NOTES.md) · [源码入口](ARCHITECTURE.md) · [下载](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.5)
+- [发布说明](archive/RELEASE_NOTES_v1.5.md) · [源码入口](ARCHITECTURE.md) · [下载](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.5)
+
+## 1.5.4 无线联机
+
+- 本地和公网 RFU 增加一帧空回包。本地 REL1 支持双掌机与单板 ESP32-S3 桥接。[本版说明](../RELEASE_NOTES.md) · [Switch 配对](ONLINE.md#switch)
 
 ## 独立工具
 

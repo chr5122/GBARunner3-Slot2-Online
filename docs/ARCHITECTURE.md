@@ -14,7 +14,7 @@
 | SD 存档 | [分块写入](../save/code/core/arm9/source/Save/Save.cpp) · [FatFs 数据同步](../save/code/core/arm9/source/Fat/ff.c) |
 | 本地与公网 | [ARM9 协议](../patch/code/core/arm9/source/Peripherals/Rfu.cpp) · [ARM7 无线驱动](../patch/code/core/arm7/source/Wireless/) · [UDP 中继](../relay/gbr3_relay.py) |
 
-v1.5 的卡带保存会跳过未变化的 4 KiB 扇区，并在 Flash 等待期间响应音频中断。SD 路径按 512 字节比较和写入。具体改动和实机验证范围见 [v1.5 发布说明](../RELEASE_NOTES.md)。
+v1.5 的卡带保存会跳过未变化的 4 KiB 扇区，并在 Flash 等待期间响应音频中断。SD 路径按 512 字节比较和写入。具体改动和实机验证范围见 [v1.5 发布说明](archive/RELEASE_NOTES_v1.5.md)。
 
 ---
 

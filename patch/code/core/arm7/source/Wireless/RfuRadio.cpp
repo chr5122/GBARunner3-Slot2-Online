@@ -20,11 +20,20 @@ constexpr unsigned kTxBudget = 1;
 constexpr unsigned kLocalChannel = 11;
 constexpr u32 kRepeatDelayPolls = 8; // ~16 ms at 500 Hz (2 ms) timer polling
 constexpr u32 kFastPollHoldVBlanks = 300; // ~5 s hold after last RFU TX/RX
+constexpr u32 kRelCapMagic = 0x52454C31u; // "REL1" local reliable capability
 constexpr unsigned kRelWin = 4;
-constexpr u32 kRelRetxPolls = 35;      // ~70 ms normal retransmit
-constexpr u32 kRelFastRetxPolls = 10;  // ~20 ms fast retransmit on SACK gap
-constexpr u32 kRelSlowAfterPolls = 750; // ~1.5 s before backing off retx cadence
-constexpr u32 kRelSlowRetxPolls = 100; // ~200 ms backed-off retransmit (never silently drops)
+constexpr u32 kRelRetxPolls = 35;      // ~70 ms normal retransmit (online)
+constexpr u32 kRelFastRetxPolls = 10;  // ~20 ms fast retransmit on SACK gap (online)
+constexpr u32 kRelSlowAfterPolls = 750; // ~1.5 s before backing off retx cadence (online)
+constexpr u32 kRelSlowRetxPolls = 100; // ~200 ms backed-off retransmit (online)
+constexpr u32 kLocalRelRetxPolls = 12;        // ~24 ms normal retransmit (local)
+constexpr u32 kLocalRelFastRetxPolls = 4;     // ~8 ms fast retransmit on SACK gap (local)
+constexpr u32 kLocalRelSlowAfterPolls = 250;  // ~500 ms backoff tier 1 (local)
+constexpr u32 kLocalRelSlowRetxPolls = 40;    // ~80 ms backed-off retransmit (local)
+constexpr u32 kLocalRelStallAfterPolls = 1000; // ~2 s backoff tier 2 (local)
+constexpr u32 kLocalRelStallRetxPolls = 80;   // ~160 ms stall-mode retransmit (local)
+constexpr u32 kLocalRelDelayAckPolls = 2;     // ~4 ms delayed ACK (local)
+constexpr u32 kLocalRelDupAckPolls = 1;       // ~2 ms duplicate re-ACK (local)
 
 struct Wire {
     u32 magic, sequence;
@@ -47,7 +56,6 @@ struct RelTxSlot {
     u16 relSeq;
     u32 firstSendPoll;
     u32 lastSendPoll;
-    u16 dstMac[3];
     Message msg;
 };
 
@@ -69,6 +77,8 @@ Mailbox* volatile requested;
 Mailbox* box;
 bool attempted;
 bool activeOnline;
+bool localReliable;
+u32 localRelOfferPeer;
 bool isCableSession;
 u32 switchWait;
 u32 txSequence;
@@ -83,7 +93,7 @@ u32 repeatBytes;
 u32 repeatAt;
 u8 repeatLeft;
 
-// Session-bound online reliable Payload stream for Wireless RFU (4-slot TX + 4-slot RX)
+// Session-bound reliable Payload stream (4-slot TX + 4-slot RX)
 u16 relSession;
 u16 relTxNext;
 u16 relRxNext;
@@ -160,6 +170,46 @@ static void relBind(u32 myId, u32 peerId)
     relPeerId = peerId;
 }
 
+static inline bool useReliableTransport()
+{
+    return !isCableSession && (activeOnline || localReliable);
+}
+
+static inline u32 relDelayAckPolls()
+{
+    return activeOnline ? 3u : kLocalRelDelayAckPolls;
+}
+
+static inline u32 relDupAckPolls()
+{
+    return activeOnline ? 2u : kLocalRelDupAckPolls;
+}
+
+static int findFreeRelTxSlot()
+{
+    int freeIdx = -1;
+    bool haveOldest = false;
+    u16 oldest = 0;
+    for (unsigned k = 0; k < kRelWin; ++k)
+    {
+        if (!relTx[k].active)
+        {
+            if (freeIdx < 0)
+                freeIdx = static_cast<int>(k);
+        }
+        else if (!haveOldest || relDiff(relTx[k].relSeq, oldest) < 0)
+        {
+            haveOldest = true;
+            oldest = relTx[k].relSeq;
+        }
+    }
+    if (freeIdx < 0)
+        return -1;
+    if (haveOldest && relDiff(relTxNext, oldest) >= static_cast<s32>(kRelWin))
+        return -1;
+    return freeIdx;
+}
+
 static void observeMode(const Message& msg)
 {
     if (msg.type == Advertisement)
@@ -169,6 +219,8 @@ static void observeMode(const Message& msg)
             if (!isCableSession)
             {
                 isCableSession = true;
+                localReliable = false;
+                localRelOfferPeer = 0;
                 relReset(0);
             }
         }
@@ -182,6 +234,8 @@ static void observeMode(const Message& msg)
         if (!isCableSession)
         {
             isCableSession = true;
+            localReliable = false;
+            localRelOfferPeer = 0;
             relReset(0);
         }
     }
@@ -235,7 +289,7 @@ static bool drainRelRx()
     if (pushed)
     {
         relAckDirty = true;
-        relAckAt = pollTick + 3u;
+        relAckAt = pollTick + relDelayAckPolls();
     }
     return pushed;
 }
@@ -340,7 +394,7 @@ void received(const u16* mac, const u8* data, u32 bytes)
     RelTrailer trailer{};
     if (bytes < offsetof(Wire, msg.words) || bytes > sizeof(Wire) + sizeof(RelTrailer))
         reject = RFUD_RJ_WIRE_SIZE;
-    Wire packet{};
+    Wire& packet = *reinterpret_cast<Wire*>(relPktBuf);
     if (!reject)
     {
         const u32 copyLen = bytes <= sizeof(Wire) ? bytes : sizeof(Wire);
@@ -355,7 +409,7 @@ void received(const u16* mac, const u8* data, u32 bytes)
             reject = RFUD_RJ_WIRE_TYPE;
         else if (msg.length > kWords)
             reject = RFUD_RJ_WIRE_LEN;
-        else if (box->online.enabled && msg.type == Payload && bytes == baseBytes + sizeof(RelTrailer))
+        else if ((box->online.enabled || localReliable) && msg.type == Payload && bytes == baseBytes + sizeof(RelTrailer))
         {
             hasRel = true;
             memcpy(&trailer, data + baseBytes, sizeof(RelTrailer));
@@ -371,7 +425,9 @@ void received(const u16* mac, const u8* data, u32 bytes)
 
         if (!reject && hasRel)
         {
-            if ((msg.sender & ~15u) == box->endpoint)
+            if (!box->online.enabled && (msg.sender & ~15u) != endpoint(mac))
+                reject = RFUD_RJ_SENDER;
+            else if ((msg.sender & ~15u) == box->endpoint)
                 reject = RFUD_RJ_SELF;
             else if (msg.recipient && (msg.recipient & ~15u) != box->endpoint)
                 reject = RFUD_RJ_RECIPIENT;
@@ -399,7 +455,7 @@ void received(const u16* mac, const u8* data, u32 bytes)
             return;
         }
         const s32 delta = static_cast<s32>(packet.sequence - remote->sequence);
-        if (!box->online.enabled)
+        if (!box->online.enabled && !localReliable)
         {
             if (delta <= 0)
             {
@@ -486,6 +542,8 @@ void received(const u16* mac, const u8* data, u32 bytes)
         msg.sender == relPeerId && msg.recipient == relMyId)
     {
         relReset(0);
+        localReliable = false;
+        localRelOfferPeer = 0;
     }
 
     if (hasRel)
@@ -506,7 +564,7 @@ void received(const u16* mac, const u8* data, u32 bytes)
         if (d < 0)
         {
             relAckDirty = true;
-            relAckAt = pollTick + 2u;
+            relAckAt = pollTick + relDupAckPolls();
             return;
         }
         if (d == 0)
@@ -524,7 +582,7 @@ void received(const u16* mac, const u8* data, u32 bytes)
             relRxNext = relInc(relRxNext);
             drainRelRx();
             relAckDirty = true;
-            relAckAt = pollTick + 3u;
+            relAckAt = pollTick + relDelayAckPolls();
         }
         else if (d < static_cast<s32>(kRelWin))
         {
@@ -564,7 +622,37 @@ void received(const u16* mac, const u8* data, u32 bytes)
          (repeatPacket.msg.type == Payload && msg.type == Payload && isFreshSeq)))
         repeatLeft = 0;
 
-    if (!pushToArm9(msg))
+    if (!activeOnline && !isCableSession && packet.msg.type == Join)
+    {
+        if (packet.msg.length == 1 && packet.msg.words[0] == kRelCapMagic)
+        {
+            localRelOfferPeer = packet.msg.sender;
+            packet.msg.length = 0;
+        }
+        else if (packet.msg.length == 0 && localRelOfferPeer == packet.msg.sender)
+        {
+            localRelOfferPeer = 0;
+        }
+    }
+    else if (!activeOnline && !isCableSession && packet.msg.type == Joined &&
+             packet.msg.sender && packet.msg.recipient)
+    {
+        if (packet.msg.length == 1 && packet.msg.words[0] == kRelCapMagic)
+        {
+            localReliable = true;
+            if (relSession == 0 || relMyId != packet.msg.recipient || relPeerId != packet.msg.sender)
+                relBind(packet.msg.recipient, packet.msg.sender);
+            memcpy(relLastPeerMac, mac, sizeof(relLastPeerMac));
+            packet.msg.length = 0;
+        }
+        else if (packet.msg.length == 0)
+        {
+            localReliable = false;
+            relReset(0);
+        }
+    }
+
+    if (!pushToArm9(packet.msg))
     {
         if (diagOn)
         {
@@ -665,6 +753,8 @@ void rfu_radioUpdate(bool isVBlank)
             return;
         }
         activeOnline = wantOnline;
+        localReliable = false;
+        localRelOfferPeer = 0;
         isCableSession = false;
         box = candidate;
         relReset(0);
@@ -688,8 +778,10 @@ void rfu_radioUpdate(bool isVBlank)
             switchWait = 0;
             box->radioStage = 1;
             repeatLeft = 0;
+            localReliable = false;
+            localRelOfferPeer = 0;
             isCableSession = false;
-                relReset(0);
+            relReset(0);
             memset(remotes, 0, sizeof(remotes));
             nextRemote = 0;
             box->outTail.value = box->outHead.value;
@@ -725,7 +817,7 @@ void rfu_radioUpdate(bool isVBlank)
     ++pollTick;
     lwifi_poll();
 
-    if (activeOnline && !isCableSession && relSession != 0)
+    if (useReliableTransport() && relSession != 0)
         drainRelRx();
 
     if (box->outTail.value != box->outHead.value)
@@ -733,8 +825,8 @@ void rfu_radioUpdate(bool isVBlank)
 
     bool sent = false;
 
-    // Step 1: Online Wireless RFU reliable retransmit (bypassed for Virtual Cable)
-    if (activeOnline && !isCableSession && relSession != 0)
+    // Step 1: Wireless RFU reliable retransmit (online or negotiated local; bypassed for Virtual Cable)
+    if (useReliableTransport() && relSession != 0)
     {
         int pick = -1;
         for (unsigned i = 0; i < kRelWin; ++i)
@@ -742,8 +834,13 @@ void rfu_radioUpdate(bool isVBlank)
             auto& s = relTx[i];
             if (!s.active)
                 continue;
-            const u32 waitPolls = s.fastRetx ? kRelFastRetxPolls
-                : ((pollTick - s.firstSendPoll >= kRelSlowAfterPolls) ? kRelSlowRetxPolls : kRelRetxPolls);
+            const u32 age = pollTick - s.firstSendPoll;
+            const u32 waitPolls = activeOnline
+                ? (s.fastRetx ? kRelFastRetxPolls
+                    : ((age >= kRelSlowAfterPolls) ? kRelSlowRetxPolls : kRelRetxPolls))
+                : (s.fastRetx ? kLocalRelFastRetxPolls
+                    : ((age >= kLocalRelStallAfterPolls) ? kLocalRelStallRetxPolls
+                    : ((age >= kLocalRelSlowAfterPolls) ? kLocalRelSlowRetxPolls : kLocalRelRetxPolls)));
             if (pollTick - s.lastSendPoll >= waitPolls)
             {
                 if (pick < 0 || relDiff(s.relSeq, relTx[pick].relSeq) < 0)
@@ -753,7 +850,7 @@ void rfu_radioUpdate(bool isVBlank)
         if (pick >= 0)
         {
             auto& s = relTx[pick];
-            if (sendRelWire(s.dstMac, s.msg, s.relSeq))
+            if (sendRelWire(relLastPeerMac, s.msg, s.relSeq))
             {
                 s.lastSendPoll = pollTick;
                 s.fastRetx = false;
@@ -780,15 +877,11 @@ void rfu_radioUpdate(bool isVBlank)
 
             // Only Wireless RFU uses the 4-slot reliable Payload stream;
             // Virtual Cable has its own roundSeq + win=3u + 6u retransmit in Rfu.cpp.
-            if (activeOnline && !isCableSession && msg.type == Payload && msg.length > 0 && msg.recipient)
+            if (useReliableTransport() && msg.type == Payload && msg.length > 0 && msg.recipient)
             {
                 if (relSession == 0 || relMyId != msg.sender || relPeerId != msg.recipient)
                     relBind(msg.sender, msg.recipient);
-                int freeIdx = -1;
-                for (unsigned k = 0; k < kRelWin; ++k)
-                {
-                    if (!relTx[k].active) { freeIdx = static_cast<int>(k); break; }
-                }
+                const int freeIdx = findFreeRelTxSlot();
                 if (freeIdx < 0)
                     break;
                 const u16 rseq = relTxNext;
@@ -800,7 +893,6 @@ void rfu_radioUpdate(bool isVBlank)
                 slot.relSeq = rseq;
                 slot.firstSendPoll = pollTick;
                 slot.lastSendPoll = pollTick;
-                memcpy(slot.dstMac, dst, sizeof(slot.dstMac));
                 slot.msg = msg;
                 relTxNext = relInc(relTxNext);
                 memcpy(relLastPeerMac, dst, sizeof(relLastPeerMac));
@@ -809,10 +901,40 @@ void rfu_radioUpdate(bool isVBlank)
                 break;
             }
 
+            Wire& packet = *reinterpret_cast<Wire*>(relPktBuf);
+            packet.magic = kWireMagic;
+            packet.sequence = txSequence + 1;
+            packet.msg = msg;
             if (msg.type == Leave)
             {
-                if (relSession != 0 && (!msg.recipient || (msg.sender == relMyId && msg.recipient == relPeerId)))
+                if (!msg.recipient || (relSession != 0 && msg.sender == relMyId && msg.recipient == relPeerId))
+                {
                     relReset(0);
+                    localReliable = false;
+                    localRelOfferPeer = 0;
+                }
+            }
+            else if (!activeOnline && !isCableSession && msg.type == Join && msg.length == 0 && msg.sender && msg.recipient)
+            {
+                packet.msg.length = 1;
+                packet.msg.words[0] = kRelCapMagic;
+            }
+            else if (!activeOnline && !isCableSession && msg.type == Joined && msg.sender && msg.recipient)
+            {
+                if (localRelOfferPeer != 0 && msg.recipient == localRelOfferPeer)
+                {
+                    localReliable = true;
+                    if (relSession == 0 || relMyId != msg.sender || relPeerId != msg.recipient)
+                        relBind(msg.sender, msg.recipient);
+                    memcpy(relLastPeerMac, dst, sizeof(relLastPeerMac));
+                    packet.msg.length = 1;
+                    packet.msg.words[0] = kRelCapMagic;
+                }
+                else
+                {
+                    localReliable = false;
+                    relReset(0);
+                }
             }
             else if (activeOnline && !isCableSession && (msg.type == Join || msg.type == Joined) && msg.sender && msg.recipient)
             {
@@ -820,14 +942,13 @@ void rfu_radioUpdate(bool isVBlank)
                     relBind(msg.sender, msg.recipient);
             }
 
-            const Wire packet{kWireMagic, txSequence + 1, msg};
-            const u32 wireBytes = offsetof(Wire, msg.words) + msg.length * 4;
-            if (!lwifi_sendFrame(dst, &packet, wireBytes, packet.sequence, msg.type))
+            const u32 wireBytes = offsetof(Wire, msg.words) + packet.msg.length * 4;
+            if (!lwifi_sendFrame(dst, &packet, wireBytes, packet.sequence, packet.msg.type))
                 break;
             txSequence = packet.sequence;
             box->outTail.value = tail + 1;
             sent = true;
-            if ((!activeOnline && msg.type == Payload) || msg.type == Joined || msg.type == Leave)
+            if ((!activeOnline && !localReliable && msg.type == Payload) || msg.type == Joined || msg.type == Leave)
             {
                 repeatPacket = packet;
                 memcpy(repeatMac, dst, sizeof(repeatMac));
@@ -846,16 +967,28 @@ void rfu_radioUpdate(bool isVBlank)
     }
 
     // Step 3: Standalone ACK for Wireless RFU when no reverse Payload piggybacks it
-    if (!sent && activeOnline && !isCableSession && relAckDirty &&
+    if (!sent && useReliableTransport() && relAckDirty &&
         relSession != 0 && relPeerId != 0 && static_cast<s32>(pollTick - relAckAt) >= 0)
     {
-        Message ackMsg{};
-        ackMsg.type = Payload;
-        ackMsg.sender = relMyId;
-        ackMsg.recipient = relPeerId;
-        ackMsg.length = 0;
-        if (sendRelWire(relLastPeerMac, ackMsg, 0u))
+        Wire* w = reinterpret_cast<Wire*>(relPktBuf);
+        w->magic = kWireMagic;
+        w->sequence = txSequence + 1;
+        w->msg.type = Payload;
+        w->msg.sender = relMyId;
+        w->msg.recipient = relPeerId;
+        w->msg.length = 0;
+        const u32 baseBytes = offsetof(Wire, msg.words);
+        RelTrailer tr{};
+        tr.session = relSession;
+        tr.relSeq = 0u;
+        tr.relAck = buildRelAck(&tr.relMask);
+        memcpy(relPktBuf + baseBytes, &tr, sizeof(tr));
+        if (lwifi_sendFrame(relLastPeerMac, relPktBuf, baseBytes + sizeof(tr), w->sequence, Payload))
+        {
+            txSequence = w->sequence;
+            relAckDirty = false;
             sent = true;
+        }
     }
 
     // Step 4: Legacy / control-frame repeat

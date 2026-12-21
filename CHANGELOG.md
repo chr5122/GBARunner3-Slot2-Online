@@ -1,3 +1,14 @@
+# GBARunner3 v1.5.4 · 2026-12-21
+
+[下载与安装](RELEASE_NOTES.md) · [GBR3 Link Mini v0.4.0](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.4.0)
+
+- Patch 与 Save 的本地和公网 RFU 组员收到非空数据后，若一帧内尚无业务回复，尝试回空包。公网待发消息达到两个时优先保留业务流量。
+- 本地 Join / Joined 协商 REL1。四槽滑动窗口配合选择确认，缺口快速重传约 8 ms，常规超时重传约 24 ms。本地组长等待上限保留 8 帧。未协商时沿用旧协议。
+- 保留自动选择双内核、卡带及 SD 存档和虚拟连接线。NDSL 和 Switch 的本地交换可搭配 ESP32-S3。实机多次交换记录使用 v1.5.4 clean 测试版，正式版另含公网优化。
+- `GBARunner3_v1.5.4.nds` · 399,872 bytes · SHA-256 `9b81802131d60af8845cc970d2dabeafcc9f54382d1a4206743654415faf69cc`
+
+---
+
 # GBARunner3 (Unofficial Fork) — v1.5 Release Changelog (2026-12-16)
 
 Built from isolated source tree `work/exp-v1.4.2-unified-20261216/` (locked `v1.3` / `v1.4` archives and `work/exp-routeAB-r7j-20261206/` untouched).
