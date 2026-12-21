@@ -30,7 +30,7 @@ Built from isolated source tree `work/exp-v1.4.2-unified-20261216/` (locked `v1.
 
 # GBARunner3 无线联机与单机体验总更新日志（CHANGELOG）
 
-基线：GitHub 公开仓库 [`chr5122/GBARunner3-slot2patch-review`](https://github.com/chr5122/GBARunner3-slot2patch-review) 的 `A20 音频 + H1 画面/窗口 DMA + SR2 软重启` 单机基线。以下所有更新均完整保留 A20 音频与单机基线改动。
+本项目的联机版本沿用 [v1.1 单机修复](#v11-单机修复)。[版本沿革](README.md#版本沿革) · [逐项改动与测试记录](docs/CHANGE_INDEX.md)
 
 ## 2026-12-06 — **`v1.4` 正式发布版** / `GBARunner3-v1.4-release-20261206`（公网 UDP 远程联机 + 本地面对面双切，无线适配器与虚拟连线全打通）
 - **定版说明**：基于 `RouteAB R7j` 实机定版，在完整保留 v1.3 本地面对面联机与单机基线的基础上，新增 **NDSL / 3DS 原生 Wi-Fi 手机热点直连公网 UDP 远程联机**（零 ESP32、零电脑桥接）：
@@ -150,3 +150,31 @@ Built from isolated source tree `work/exp-v1.4.2-unified-20261216/` (locked `v1.
 - **`rfu-popfix-20261120`**：修复 ARM7 `GbaSound7.c` 在 FIFO A/B 复位与 `masterEnable` 切换时未清零残留采样的问题，并加入 256 采样平滑防爆音斜坡。
 - **`rfu-flashfast-20261120`**：优化标题页进入读档菜单时连续读取 ~115 KB Flash 存档的路径，由逐字节 SWI 读取改为块级批量读取（`slot2FlashReadBlock` / `sav_readSaveBlockFromFile`），消除火红/叶绿标题页喷火龙/妙蛙花叫声结束、页面切换时的卡顿与欠载爆音（2026-11-24 实机反馈爆音已消除）。
 - 同期完成 `rfu-nullreply`、`rfu-cleanexit`、`rfu-fastpoll` 等 RFU 协议稳定化与 60 FPS 联机交换/对战验证。
+
+## v1.1 单机修复
+
+[下载 Patch 和 Save 单机版](releases/v1.1/) · [逐项改动](docs/CHANGE_INDEX.md#11-a20-单机版) · [本地无线的起点 v1.2](docs/archive/V1_2_HISTORY.md)
+
+本项目把卧看微尘（Wokann）的 Slot-2 Patch 和 Save 分支记为 v1.0。v1.1 汇集了此后单机阶段的修复，Patch 从实体卡带读取游戏，Save 从 SD 卡读取完整 ROM。两条开发线各有独立构建，A20 是音频改进的编号。
+
+### 卡带启动、读取和流畅度
+
+| 玩家遇到的问题 | 改动与适用范围 |
+| --- | --- |
+| 游玩时周期性卡顿 | [D2](docs/PATCH.md) 在 Patch 版移除运行期间的周期写盘和日志刷新，启动时自动生成补丁缓存（PRE）。 |
+| 已插入实体卡带，仍需准备占位文件 | [romopt](docs/PATCH.md) 让 Patch 版直接读取卡带，不再要求 SD 卡根目录有占位的 `rom.gba`。 |
+| SD 卡读取失败后，错误数据可能被继续使用 | [R1](docs/PATCH.md) 让 Patch 版把读取错误传回调用方，阻止失败的数据块进入缓存，并保护嵌套读取使用的临时缓冲区。 |
+| 训练师卡翻面等场景不够流畅 | B3 缩短了部分已缓存的 Thumb `BX` 跳转路径。其他跳转仍走原路径。见 [Patch 测试](docs/archive/early-review/b3_thumb_bx_strict_ram/README.md) 和 [Save 测试](docs/archive/early-review/g1s_b3_thumb_bx/README.md)。 |
+
+### 画面和软重启
+
+- **H1 · 洞穴光圈越界**　《绿宝石》洞穴中的光圈有时会超出应有边界。卡带读取期间需要按扫描线更新显示窗口。修复后同时读取扫描线号和显示状态，避免跨行时漏掉一次窗口 DMA 更新。[H1 与 SR2 整合回放](docs/archive/early-review/h1_sr2_mainline/README.md)
+- **SR2 · 游戏内软重启异常**　部分游戏按 `A + B + Start + Select` 后无法正常重启。修正高地址 ROM 中 SWI 指令的读取位置，避免把软重启指令误判为其他调用。[问题定位与验证](docs/archive/early-review/h1_sr2_mainline/README.md)
+
+### 音效与音乐
+
+- **G1 / G1S · 切场景爆音**　在《火红／叶绿》中进出岩山隧道时，音乐淡出后可能出现一声爆音。修正 m4a 音频 DMA 到达缓冲区末尾时的回绕处理，并移植到 Save 版。[G1 排查](docs/archive/early-review/G1_AUDIO_POP_FIX.md) · [G1S 移植](docs/archive/early-review/g1s_dma_wrap/README.md)
+- **A16 / A17 · 音乐采样**　A16 将波形声道的采样步进从 17 修正为 16。A17 根据游戏定时器、SOUNDBIAS 和声道设置处理 Direct Sound，在支持的非整比采样条件下使用加权平均。[音频对照与试听](docs/archive/early-review/audio_a17/README.md)
+- **A18 / A19 / A20 · 波形声道音量变化**　A18 按 NR32 的音量档位量化采样。A19 修复播放中切换非零音量档时波形未更新的问题。A20 补上从静音恢复到另一档音量时的波形重建。已经预取的采样仍会先播放完。[Patch 对照版本](releases/v1.1/patch/README.md) · [Save A20 移植](releases/v1.1/save/README.md)
+
+**验证范围**　H1 和 SR2 分别收到实机通过反馈，最终组合另有电脑回放记录。Save A20 的电脑回放覆盖音量档位、彩幽市和软重启。Patch A20 的 NDSL 听感来自玩家试听。以上结果限于记录中的游戏、设备和测试场景。
