@@ -324,23 +324,17 @@ extern "C" __attribute__((section(".ewram"))) u32 slot2FlashEraseSector(u32 sect
     *sector = 0x30;
     // Sector erase typically takes 50-100ms asynchronously inside the Flash
     // chip. Enable nested DS IRQs during polling so ARM7 DirectSound FIFO
-    // refills (emu_arm7Irq -> dma_dmaSound, ~1.2ms period) respond in <3us
-    // with zero audio pitch-bend or crackle, while still yielding to GBA
-    // VBlank/audio IRQs every ~1ms.
+    // refills (emu_arm7Irq -> dma_dmaSound, ~1.2ms period) respond in <3us,
+    // and yield to GBA IRQs immediately (~2.5us latency) whenever VBlank or
+    // another enabled GBA IRQ becomes pending so HBlank DMA0 (e.g. Flash cave
+    // spotlight) resets cleanly inside VBlank without jumping or tearing.
     u32 timeout = 400000;
-    u32 pollCount = 0;
     vm_enableNestedIrqs();
     while (*sector != 0xFF && timeout > 0)
     {
         --timeout;
         slot2Delay();
-        if (++pollCount >= 400)
-        {
-            pollCount = 0;
-            vm_disableNestedIrqs();
-            slot2YieldToGbaIrqs();
-            vm_enableNestedIrqs();
-        }
+        slot2YieldIfPendingNested();
     }
     vm_disableNestedIrqs();
     u32 res = 0;
@@ -351,6 +345,16 @@ extern "C" __attribute__((section(".ewram"))) u32 slot2FlashEraseSector(u32 sect
         res = 0x8000;
     }
     return res;
+}
+
+extern "C" __attribute__((section(".ewram"))) bool slot2YieldIfPendingNested(void)
+{
+    if (!slot2HasPendingGbaIrq())
+        return false;
+    vm_disableNestedIrqs();
+    slot2YieldToGbaIrqs();
+    vm_enableNestedIrqs();
+    return true;
 }
 
 extern "C" __attribute__((section(".ewram"))) void slot2FlashReadByte(u32 saveAddress, u8* buffer)
@@ -376,6 +380,13 @@ extern "C" __attribute__((section(".ewram"))) void slot2FlashReadBlock(u32 saveA
         for (u32 i = 0; i < chunk; ++i)
         {
             *dst++ = src[i];
+            if ((i & 63) == 63 && slot2YieldIfPendingNested())
+            {
+                vm_disableNestedIrqs();
+                sSlot2CurrentBank = 0xFF;
+                slot2FlashSetBank(needBank1);
+                vm_enableNestedIrqs();
+            }
         }
         vm_disableNestedIrqs();
         saveAddress += chunk;
@@ -402,6 +413,13 @@ extern "C" __attribute__((section(".ewram"))) u32 slot2FlashVerifyBlock(u32 save
             {
                 mismatch = 0x0E000000 + saveAddress + i;
                 break;
+            }
+            if ((i & 63) == 63 && slot2YieldIfPendingNested())
+            {
+                vm_disableNestedIrqs();
+                sSlot2CurrentBank = 0xFF;
+                slot2FlashSetBank(needBank1);
+                vm_enableNestedIrqs();
             }
         }
         vm_disableNestedIrqs();

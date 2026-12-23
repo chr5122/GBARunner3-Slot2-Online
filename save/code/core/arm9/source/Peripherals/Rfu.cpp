@@ -51,6 +51,15 @@ struct Endpoint {
     Message payloads[kQueueSize], lastTx;
 };
 
+struct LocalTxQueue {
+    static constexpr unsigned kSize = 4;
+    u32 read, write;
+    u32 len[kSize];
+    u32 words[kSize][kWords];
+};
+// Lives in VRAM-A (.bss) on save core because ewram.bss is full; all fields are u32 (VRAM-safe).
+LocalTxQueue localTxQ;
+
 [[gnu::section(".ewram.bss")]] Endpoint state;
 [[gnu::section(".ewram.bss")]] bool enabled;
 [[gnu::section(".ewram.bss")]] u32 activeStwiPtr;
@@ -58,14 +67,16 @@ struct Endpoint {
 struct RsState {
     u32 tick, lastPeer, joinAt, lastTxTick, peerLeftAt;
     u32 peer, joining, roundSeq, sendSeq;
-    u8 linkState, txHead, txTail;
-    bool parent, peerLeft;
+    u32 linkState, txHead, txTail;
+    u32 parent, peerLeft, peerWin2;
     u32 myRing[32][5];
     u32 peerRing[32][4];
     u32 peerSeq[32];
     u32 retxTick[32];
     u32 txQueue[64][4];
 };
+// Lives in VRAM-A (.bss) because ewram.bss is full; all fields MUST be u32
+// because NDS VRAM silently ignores 8-bit STRB writes on D-cache misses.
 RsState rs;
 [[gnu::section(".ewram.bss")]] bool rsOnly;
 [[gnu::section(".ewram.bss")]] bool hasCable;
@@ -79,8 +90,9 @@ RsState rs;
 [[gnu::section(".ewram.bss")]] u8 modeFlash;
 constexpr u32 kRsAdvMagic = 0x52534C4Bu; // "RSLK"
 constexpr u32 kRsGoMagic  = 0x5253474Fu; // "RSGO"
+constexpr u32 kRsCapWin2  = 0x56350002u; // "V5" + win=2 capable
 constexpr u32 kRsGLinkSize = 0xFC0u;
-extern "C" [[gnu::used]] const char gGbr3RfuBuildTag[] = "GBR3_RFU_v1.5.4";
+extern "C" [[gnu::used]] const char gGbr3RfuBuildTag[] = "GBR3_RFU_v1.5.5";
 
 extern "C" {
 [[gnu::section(".ewram.bss")]] Mailbox gRfuMailbox;
@@ -232,6 +244,7 @@ static void disconnect(u32 reason)
     state.idleReplyAt = 0;
     state.lastTx24Tick = 0;
     state.payloadRead = state.payloadWrite = 0;
+    localTxQ.read = localTxQ.write = 0;
     state.lastTx.length = 0;
 }
 
@@ -265,6 +278,33 @@ static void disconnect(u32 reason)
         state.hasPendingTx24 = true;
 }
 
+static bool drainLocalTx()
+{
+    while (state.peer && localTxQ.read != localTxQ.write)
+    {
+        const unsigned slot = localTxQ.read % LocalTxQueue::kSize;
+        if (!send(Payload, state.peer, localTxQ.words[slot], localTxQ.len[slot]))
+            break;
+        ++localTxQ.read;
+    }
+    if (!state.peer)
+        localTxQ.read = localTxQ.write = 0;
+    return localTxQ.write - localTxQ.read < LocalTxQueue::kSize;
+}
+
+static void enqueueLocalTx(const Message& pkt)
+{
+    // submit() is the only producer and checked space via drainLocalTx().
+    if (localTxQ.read == localTxQ.write &&
+        send(Payload, state.peer, pkt.words, pkt.length))
+        return;
+    const unsigned slot = localTxQ.write % LocalTxQueue::kSize;
+    localTxQ.len[slot] = pkt.length;
+    for (unsigned i = 0; i < pkt.length; ++i)
+        localTxQ.words[slot][i] = pkt.words[i];
+    ++localTxQ.write;
+}
+
 static void reset()
 {
     if (state.peer)
@@ -278,11 +318,12 @@ static void reset()
     state.lastTx24Tick = 0;
     state.event = 0;
     state.payloadRead = state.payloadWrite = 0;
+    localTxQ.read = localTxQ.write = 0;
     state.lastTx.length = 0;
     state.advertisement[0] = 0;
 }
 
-[[gnu::section(".ewram")]] static void rs_receive(const Message& msg);
+static void rs_receive(const Message& msg);
 static void receive(const Message& msg)
 {
     if (!msg.sender || msg.sender == state.id || msg.length > kWords ||
@@ -346,7 +387,9 @@ static void receive(const Message& msg)
                 if (!state.parent && msg.length == 2 && msg.words[0] == 1 && msg.words[1] == 0xff)
                 {
                     state.idleReplyPending = false;
-                    send(Payload, state.peer);
+                    dc_invalidateRange(&gRfuMailbox.outTail, sizeof(Index));
+                    if ((gRfuMailbox.outHead.value - gRfuMailbox.outTail.value) < 2u)
+                        send(Payload, state.peer);
                 }
                 else if (!state.parent && !state.idleReplyPending)
                 {
@@ -490,6 +533,12 @@ static unsigned submit(Stwi& status)
         ok = bytes <= (state.parent ? 90 : 16) && (nullFrame || 1 + (bytes + 3) / 4 == count);
         if (!ok)
             break;
+        // A rejected local command must not change what 0x37 replays.
+        if (state.peer && bytes && !gRfuMailbox.online.enabled && !drainLocalTx())
+        {
+            ok = false;
+            break;
+        }
         auto& packet = state.lastTx;
         const unsigned newLen = nullFrame ? 2 : count;
         const u32 w0 = bytes << shift;
@@ -512,10 +561,7 @@ static unsigned submit(Stwi& status)
             if (gRfuMailbox.online.enabled)
                 sendOnlineTx(command == 0x24, samePayload);
             else
-            {
-                state.hasPendingTx24 = false;
-                ok = send(Payload, state.peer, packet.words, packet.length);
-            }
+                enqueueLocalTx(packet);
         }
         changed = command == 0x25;
         break;
@@ -553,8 +599,10 @@ static unsigned submit(Stwi& status)
             state.idleReplyPending = false;
             if (gRfuMailbox.online.enabled)
                 sendOnlineTx(false, false);
+            else if (drainLocalTx())
+                enqueueLocalTx(state.lastTx);
             else
-                ok = send(Payload, state.peer, state.lastTx.words, state.lastTx.length);
+                ok = false;
         }
         changed = true;
         break;
@@ -617,6 +665,7 @@ static unsigned submit(Stwi& status)
     rs.roundSeq = rs.sendSeq = 0;
     rs.txHead = rs.txTail = 0;
     rs.peerLeft = false;
+    rs.peerWin2 = 0;
     rs.peerLeftAt = 0;
     for (unsigned i = 0; i < 32; ++i)
     {
@@ -640,6 +689,7 @@ static unsigned submit(Stwi& status)
         rs.peerSeq[i] = 0;
         rs.retxTick[i] = rs.tick - 6u;
     }
+    rs.lastPeer = rs.tick;
     rs.lastTxTick = rs.tick;
 }
 
@@ -650,22 +700,25 @@ static bool rs_canRetx()
     return (box.outHead.value - box.outTail.value) < (kQueueSize - 3u);
 }
 
-static void rs_sendReply(unsigned slot)
+static void rs_sendReply(unsigned slot, bool markReply)
 {
-    if (gRfuMailbox.online.enabled)
-    {
-        if (!rs_canRetx() || rs.tick - rs.retxTick[slot] < 6u)
-            return;
-    }
+    const u32 minGap = gRfuMailbox.online.enabled ? 6u : 1u;
+    if (!rs_canRetx() || rs.tick - rs.retxTick[slot] < minGap)
+        return;
+    const bool setReplyBit = gRfuMailbox.online.enabled || (markReply && rs.peerWin2);
     u32 tmp[5];
-    tmp[0] = rs.myRing[slot][0] | (gRfuMailbox.online.enabled ? 0x80000000u : 0u);
+    tmp[0] = rs.myRing[slot][0] | (setReplyBit ? 0x80000000u : 0u);
     for (unsigned i = 1; i < 5; ++i)
         tmp[i] = rs.myRing[slot][i];
     if (send(Payload, rs.peer, tmp, 5))
+    {
         rs.retxTick[slot] = rs.tick;
+        if (slot == (rs.roundSeq & 31u))
+            rs.lastTxTick = rs.tick;
+    }
 }
 
-[[gnu::section(".ewram")]] static void rs_receive(const Message& msg)
+static void rs_receive(const Message& msg)
 {
     if (!msg.sender || msg.sender == state.id || msg.length > kWords ||
         (msg.recipient && msg.recipient != state.id))
@@ -681,19 +734,24 @@ static void rs_sendReply(unsigned slot)
             {
                 rs.joining = msg.sender;
                 rs.joinAt = rs.tick;
-                send(Join, rs.joining);
+                u32 cap = kRsCapWin2;
+                send(Join, rs.joining, &cap, 1);
             }
         }
         break;
     case Join:
-        if (msg.recipient == state.id && rs.linkState == 2 &&
-            (!rs.peer || (rs.parent && rs.peer == msg.sender)) &&
-            state.id > msg.sender && send(Joined, msg.sender))
         {
-            rs.peer = msg.sender;
-            rs.parent = true;
-            rs.joining = 0;
-            rs.lastPeer = rs.tick;
+            u32 cap = kRsCapWin2;
+            if (msg.recipient == state.id && rs.linkState == 2 &&
+                (!rs.peer || (rs.parent && rs.peer == msg.sender)) &&
+                state.id > msg.sender && send(Joined, msg.sender, &cap, 1))
+            {
+                rs.peer = msg.sender;
+                rs.parent = true;
+                rs.peerWin2 = (msg.length >= 1 && msg.words[0] == kRsCapWin2) ? 1u : 0u;
+                rs.joining = 0;
+                rs.lastPeer = rs.tick;
+            }
         }
         break;
     case Joined:
@@ -702,6 +760,7 @@ static void rs_sendReply(unsigned slot)
             rs.peer = msg.sender;
             rs.joining = 0;
             rs.parent = false;
+            rs.peerWin2 = (msg.length >= 1 && msg.words[0] == kRsCapWin2) ? 1u : 0u;
             rs.lastPeer = rs.tick;
         }
         break;
@@ -746,21 +805,21 @@ static void rs_sendReply(unsigned slot)
                             for (unsigned i = 0; i < 4; ++i)
                                 rs.peerRing[slot][i] = msg.words[1 + i];
                             rs.peerSeq[slot] = seq;
-                            if (diff > 0 && gRfuMailbox.online.enabled)
+                            if (diff > 0)
                             {
                                 const unsigned curSlot = rs.roundSeq & 31u;
                                 if (rs.peerSeq[curSlot] != rs.roundSeq && rs.myRing[curSlot][0] == rs.roundSeq)
-                                    rs_sendReply(curSlot);
+                                    rs_sendReply(curSlot, false);
                             }
                         }
                         else if (!isReply && gRfuMailbox.online.enabled && rs.myRing[slot][0] == seq)
                         {
-                            rs_sendReply(slot);
+                            rs_sendReply(slot, true);
                         }
                     }
                     else if (!isReply && diff < 0 && diff >= -16 && rs.myRing[slot][0] == seq)
                     {
-                        rs_sendReply(slot);
+                        rs_sendReply(slot, true);
                     }
                 }
             }
@@ -781,7 +840,7 @@ static void rs_sendReply(unsigned slot)
     }
 }
 
-[[gnu::section(".ewram")]] static void rs_vblank()
+static void rs_vblank()
 {
     dc_invalidateLine(&gRfuMailbox);
     if (!gRfuMailbox.endpoint)
@@ -802,7 +861,10 @@ static void rs_sendReply(unsigned slot)
         if (rs.joining && rs.tick - rs.joinAt > kPeerLife)
             rs.joining = 0;
         if (rs.joining && !rs.peer && (rs.tick & 3) == 0)
-            send(Join, rs.joining);
+        {
+            u32 cap = kRsCapWin2;
+            send(Join, rs.joining, &cap, 1);
+        }
     }
     else if (rs.linkState == 4 && rs.peer)
     {
@@ -834,19 +896,24 @@ static void rs_sendReply(unsigned slot)
             u32 go = kRsGoMagic;
             send(Payload, rs.peer, &go, 1);
         }
+        const u32 retxGap = gRfuMailbox.online.enabled ? 6u : 1u;
         if (rs.sendSeq > rs.roundSeq && !curReady &&
-            rs.tick - rs.lastTxTick >= (gRfuMailbox.online.enabled ? 6u : 2u))
+            rs.tick - rs.lastTxTick >= retxGap &&
+            rs.tick - rs.retxTick[curSlot] >= retxGap)
         {
-            rs.lastTxTick = rs.tick;
-            if (rs.myRing[curSlot][0] == rs.roundSeq && (!gRfuMailbox.online.enabled || rs_canRetx()))
-                send(Payload, rs.peer, rs.myRing[curSlot], 5);
+            if (rs.myRing[curSlot][0] == rs.roundSeq && rs_canRetx() &&
+                send(Payload, rs.peer, rs.myRing[curSlot], 5))
+            {
+                rs.lastTxTick = rs.tick;
+                rs.retxTick[curSlot] = rs.tick;
+            }
         }
     }
 }
 
 static void rs_fillWindow()
 {
-    const u32 win = gRfuMailbox.online.enabled ? 12u : 1u;
+    const u32 win = gRfuMailbox.online.enabled ? 12u : (rs.peerWin2 ? 2u : 1u);
     unsigned burst = 0;
     while (rs.sendSeq - rs.roundSeq < win && (!gRfuMailbox.online.enabled || burst < 3u))
     {
@@ -889,7 +956,7 @@ static void rs_fillWindow()
     }
 }
 
-[[gnu::section(".ewram")]] static u32 rs_linkMain1(u32* regs)
+static u32 rs_linkMain1(u32* regs)
 {
     auto* shouldAdvance = reinterpret_cast<volatile u8*>(regs[0]);
     auto* sendCmd = reinterpret_cast<volatile u16*>(regs[1]);
@@ -936,6 +1003,13 @@ static void rs_fillWindow()
     }
     else if (rs.linkState == 4)
     {
+        if (adv == 2)
+        {
+            rs_reset(true);
+            rs_zeroGLink();
+            rs.linkState = 0;
+        }
+        else
         {
             u32 cmd[4];
             u32 any = 0;
@@ -1005,9 +1079,10 @@ static void rs_fillWindow()
     }
 
     *shouldAdvance = 0;
+    const bool hwErr = (rs.linkState == 4 && !rs.peer);
     const u8 playerCount = rs.peer ? 2u : 0u;
     const u8 localId = (rs.peer && !rs.parent) ? 1u : 0u;
-    const u8 isMaster = ((rs.linkState == 2 && !rs.peer) || (rs.peer && rs.parent)) ? 8u : 0u;
+    const u8 isMaster = ((!rsOnly && rs.linkState == 2 && !rs.peer) || (rs.peer && rs.parent)) ? 8u : 0u;
     glink[0] = isMaster;
     glink[1] = rs.linkState;
     glink[2] = localId;
@@ -1016,11 +1091,14 @@ static void rs_fillWindow()
     glink[14] = (rs.linkState == 4 && rs.parent) ? 1u : 0u;
     for (unsigned i = 15; i <= 19; ++i)
         glink[i] = 0;
+    if (hwErr)
+        glink[16] = 1;
 
     u32 status = localId | (static_cast<u32>(playerCount) << 2);
     if (isMaster == 8) status |= 0x20u;
     if (rs.linkState == 4) status |= 0x40u;
     if (receivedNothing) status |= 0x100u;
+    if (hwErr) status |= 0x1000u;
     regs[0] = status;
     return 0;
 }
@@ -1140,6 +1218,12 @@ extern "C" void rfu_arm7Irq()
     if (rsOnly || linkMode != 1 || !state.waiting || state.event)
         return;
     pump();
+    if (!gRfuMailbox.online.enabled && localTxQ.read != localTxQ.write)
+    {
+        drainLocalTx();
+        if (localTxQ.read != localTxQ.write)
+            return;
+    }
     if (state.hasPendingTx24)
     {
         sendOnlineTx(false, false);
@@ -1188,19 +1272,16 @@ extern "C" void rfu_vblank()
 
     ++state.tick;
     pump();
+    if (!gRfuMailbox.online.enabled && localTxQ.read != localTxQ.write)
+        drainLocalTx();
     if (state.hasPendingTx24)
         sendOnlineTx(false, false);
     if (!state.parent && state.peer &&
         state.idleReplyPending && static_cast<s32>(state.tick - state.idleReplyAt) >= 0)
     {
         state.idleReplyPending = false;
-        bool canSend = true;
-        if (gRfuMailbox.online.enabled)
-        {
-            dc_invalidateRange(&gRfuMailbox.outTail, sizeof(Index));
-            canSend = (gRfuMailbox.outHead.value - gRfuMailbox.outTail.value) < 2u;
-        }
-        if (canSend)
+        dc_invalidateRange(&gRfuMailbox.outTail, sizeof(Index));
+        if ((gRfuMailbox.outHead.value - gRfuMailbox.outTail.value) < 2u)
             send(Payload, state.peer);
     }
     if (state.peerLeft && state.payloadRead == state.payloadWrite &&
@@ -1223,7 +1304,7 @@ extern "C" void rfu_vblank()
         rfuDiagBlock()->a9.reserved9 &= ~1u;
         dc_flushRange(&rfuDiagBlock()->a9, 64);
     }
-    if (!state.waiting || state.event || state.hasPendingTx24)
+    if (!state.waiting || state.event || state.hasPendingTx24 || localTxQ.read != localTxQ.write)
         return;
 
     bool timedOut = false;
@@ -1411,7 +1492,7 @@ static void patchRom32(u32 offset, u32 val)
 }
 }
 
-[[gnu::section(".ewram")]] unsigned rfu_install(u32 gameCode, u8 revision, bool startActive)
+unsigned rfu_install(u32 gameCode, u8 revision, bool startActive)
 {
     {
         static_assert(sizeof(RfuDiag) == 0x280);

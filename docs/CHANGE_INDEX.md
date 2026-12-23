@@ -70,7 +70,11 @@
 
 ## 1.5.4 无线联机
 
-- 本地和公网 RFU 增加一帧空回包。本地 REL1 支持双掌机与单板 ESP32-S3 桥接。[本版说明](../RELEASE_NOTES.md) · [Switch 配对](ONLINE.md#switch)
+- 本地和公网 RFU 增加一帧空回包。本地 REL1 支持双掌机与单板 ESP32-S3 桥接。[本版说明](archive/RELEASE_NOTES_v1.5.4.md) · [Switch 配对](ONLINE.md#switch)
+
+## 1.5.5 联机和存档修复
+
+- 修复红蓝宝石连接线配对、超时和断线处理，改进本地无线发送队列及实体卡 Flash 中断处理。[升级与验证范围](../RELEASE_NOTES.md)
 
 ## 独立工具
 

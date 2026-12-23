@@ -1,6 +1,18 @@
+# GBARunner3 v1.5.5 · 2026-12-23
+
+[下载与升级](RELEASE_NOTES.md) · [修复前的 v1.5.4](docs/archive/RELEASE_NOTES_v1.5.4.md)
+
+- 修复 v1.5.4 的虚拟连接线配对异常。Save 内核改用 32 位字段保存连接状态，红蓝宝石在配对前不再提前上报组长。进入已连接状态时刷新对端计时，恢复取消和断线提示。
+- 本地虚拟连接线协商成功后使用两轮窗口。迟到包的应答带回复标志，缺口补发与超时重试共享计时。未协商时保留单轮窗口。
+- 本地 RFU 在邮箱拥堵时按顺序缓冲业务包，减少空回包抢占。缓冲满时明确报告失败，拒绝的包不会覆盖 0x37 的重发内容。为适应内存布局，Patch 内核的虚拟连接线命令队列由 64 格改为 32 格，Save 保留 64 格。
+- Slot-2 Flash 读写期间及时处理挂起的游戏中断，减少暗洞光圈跳动。块读取和校验在中断返回后恢复对应的存储区。
+- `GBARunner3_v1.5.5.nds` · 402,432 bytes · SHA-256 `190b744f341ff376b9d663da539de05c7ad2140e45302e43ddc3aa0d32b981d0`
+
+---
+
 # GBARunner3 v1.5.4 · 2026-12-21
 
-[下载与安装](RELEASE_NOTES.md) · [GBR3 Link Mini v0.4.0](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.4.0)
+[下载与安装](docs/archive/RELEASE_NOTES_v1.5.4.md) · [GBR3 Link Mini v0.4.0](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.4.0)
 
 - Patch 与 Save 的本地和公网 RFU 组员收到非空数据后，若一帧内尚无业务回复，尝试回空包。公网待发消息达到两个时优先保留业务流量。
 - 本地 Join / Joined 协商 REL1。四槽滑动窗口配合选择确认，缺口快速重传约 8 ms，常规超时重传约 24 ms。本地组长等待上限保留 8 帧。未协商时沿用旧协议。

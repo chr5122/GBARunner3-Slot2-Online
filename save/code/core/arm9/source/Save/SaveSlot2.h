@@ -57,6 +57,23 @@ bool slot2SramVerify(const u8* src, const u8* tgt, u32 size);
 void slot2AudioMuteBegin(void);
 void slot2AudioMuteEnd(void);
 void slot2YieldToGbaIrqs(void);
+bool slot2YieldIfPendingNested(void);
+
+extern volatile u32 vm_emulatedIfImeIe;
+extern volatile u32 vm_cpsr;
+
+// Returns true when GBA has IRQs unmasked (CPSR.I == 0, IME == 1) and at least
+// one enabled IRQ (such as VBlank, bit 0) is pending in emulated IF.
+// vm_emulatedIfImeIe layout: 0EEE EEEE EEEE EEE0 M0FF FFFF FFFF FFFF.
+static inline bool slot2HasPendingGbaIrq(void)
+{
+    if (vm_cpsr & 0x80u)
+        return false;
+    u32 x = vm_emulatedIfImeIe;
+    if (!(x & 0x8000u))
+        return false;
+    return ((x & (x >> 17)) & 0x3FFFu) != 0;
+}
 
 void slot2Log(const char* msg, u32 v0, u32 v1);
 void slot2LogFlush(void);

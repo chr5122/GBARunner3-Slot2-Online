@@ -142,8 +142,9 @@ static u16 programFlashSector(u16 secNo, const u8* src)
         }
         else
         {
-            // Yield to GBA VBlank/audio IRQs every 64 bytes (~1ms) so BGM
-            // continues playing smoothly without muting or stuttering.
+            // Yield to GBA VBlank/audio IRQs immediately when any GBA IRQ becomes
+            // pending (<50us latency), keeping HBlank DMA0 (e.g. Flash cave light
+            // circle) reset cleanly inside VBlank while keeping BGM smooth.
             for (u32 i = 0; i < (1 << 12); ++i)
             {
                 if (slot2FlashProgramByte(saveAddress++, *src++))
@@ -151,7 +152,12 @@ static u16 programFlashSector(u16 secNo, const u8* src)
                     res = 0x8000;
                     break;
                 }
-                if ((i & 63) == 63)
+                if ((i & 31) == 31)
+                {
+                    vm_enableNestedIrqs();
+                    vm_disableNestedIrqs();
+                }
+                if (slot2HasPendingGbaIrq())
                     slot2YieldToGbaIrqs();
             }
         }
