@@ -92,7 +92,7 @@ constexpr u32 kRsAdvMagic = 0x52534C4Bu; // "RSLK"
 constexpr u32 kRsGoMagic  = 0x5253474Fu; // "RSGO"
 constexpr u32 kRsCapWin2  = 0x56350002u; // "V5" + win=2 capable
 constexpr u32 kRsGLinkSize = 0xFC0u;
-extern "C" [[gnu::used]] const char gGbr3RfuBuildTag[] = "GBR3_RFU_v1.5.5";
+extern "C" [[gnu::used]] const char gGbr3RfuBuildTag[] = "GBR3_RFU_v1.5.8";
 
 extern "C" {
 [[gnu::section(".ewram.bss")]] Mailbox gRfuMailbox;
@@ -1253,6 +1253,15 @@ extern "C" void rfu_vblank()
         return;
     dc_invalidateLine(&gRfuMailbox);
     pollHotkeys();
+    {
+        const u32 aux = (linkMode ? 2u : 0u) |
+            ((!rsOnly && linkMode == 1 && state.scanning && !state.hosting && !state.peer && !state.joining) ? 1u : 0u);
+        if (gRfuMailbox.outHead.aux != aux)
+        {
+            gRfuMailbox.outHead.aux = aux;
+            dc_flushRange(&gRfuMailbox.outHead, sizeof(Index));
+        }
+    }
     if (!gRfuMailbox.endpoint || gRfuMailbox.radioStage != 2)
     {
         dc_invalidateRange(&gRfuMailbox.inHead, sizeof(Index));
@@ -1545,7 +1554,8 @@ unsigned rfu_install(u32 gameCode, u8 revision, bool startActive)
                 rsGLinkAddr = c.gl;
                 emWirelessTypeAddr = 0;
                 emRfuGetMpIdAddr = 0;
-                linkMode = startActive ? 2u : 0u;
+                (void)startActive;
+                linkMode = 0u;
                 enabled = true;
                 return 3;
             }
@@ -1655,7 +1665,8 @@ unsigned rfu_install(u32 gameCode, u8 revision, bool startActive)
             }
         }
     }
-    linkMode = startActive ? 1u : 0u;
+    (void)startActive;
+    linkMode = 0u;
     enabled = true;
     return 3;
 }

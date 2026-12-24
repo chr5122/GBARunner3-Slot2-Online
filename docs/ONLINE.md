@@ -4,18 +4,21 @@
 
 ## Switch
 
-以下实机记录来自 v1.5.4 clean 和 Link Mini v0.4.0。v1.5.5 沿用配对步骤，本轮未复测 Switch 交换。
+使用一块完成[首次安装](https://github.com/chr5122/GBR3-Link-Mini/blob/v0.6.0/INSTALL.md)的 [GBR3 Link Mini v0.6.0](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.6.0)。配置后只需 USB 供电。掌机选本地模式，Switch 运行《火红》或《叶绿》。附近只开一个双人交换房间，板子自动识别，正常配对无需按 BOOT。
 
-先给 ESP32-S3 [安装 Link Mini v0.4.0](https://github.com/chr5122/GBR3-Link-Mini/blob/main/INSTALL.md)。板子配置完成后只需 USB 供电。联机时无需公网中继、Celio 或电脑。
+| 掌机游戏 | 谁先建房 | 掌机操作 |
+| --- | --- | --- |
+| 火红／叶绿 | NDSL | L + R + X 绿框，在无线俱乐部当组长，Switch 加入 |
+| 火红／叶绿 | Switch | L + R + X 绿框，在无线俱乐部加入对方 |
+| 红宝石／蓝宝石 | Switch | L + R + Y 青框，去连接线柜台，进房后在交换桌旁坐下 |
 
-1. NDSL 选择本地模式，按 `L + R + X` 打开绿框无线。到火红／叶绿无线俱乐部选择双人交换并当组长。
-2. 确认附近只有自己的交换房间。按住板上的 BOOT 约一秒后松开，准备就绪后让 Switch 加入。
-3. 如有串口监测，`NATIVE joined rel=1` 表示掌机与 ESP32-S3 已开启本地可靠传输。若显示 `rel=0`，检查掌机启动的文件和板上版本。
-4. 使用备份过的存档进行测试。核对双方训练家与队伍，双方保存结束后再退出。此组合的实机记录仅覆盖本地双人交换。
+三种组合的实机交换记录来自 **GBARunner3 v1.5.7 测试版 + Link Mini v0.6.0**。v1.5.8 保留扫频，新增按需开关 Wi-Fi。请先备份，再核对双方队伍。等双方保存完毕、正常退房后再关闭联机。对战尚未实机验证。
+
+搜不到时请确认掌机没有选中公网模式。板子串口的 `NATIVE_AUTO idle` 表示正在等待房间，`auto->fwd` 表示掌机组长，`auto->rev` 表示 Switch 组长，`rev->cable` 表示识别到虚拟连接线。
 
 ## 两台掌机直接联机
 
-如果 v1.5.4 在红蓝宝石的连接线柜台搜不到对方，或等待后确认就断开，请双方升级至 v1.5.5，再按 L + R + Y 重新配对。
+如果 v1.5.4 在红蓝宝石的连接线柜台搜不到对方，或等待后确认就断开，请双方升级至 v1.5.8，再按 L + R + Y 重新配对。
 
 请先备份双方存档，确认两款游戏、语言版本和修订号支持所选功能。两端使用同一版固件，选择相同的联机模式。
 
@@ -23,7 +26,9 @@
 | --- | --- | --- |
 | 模拟 GBA 无线适配器 | `L + R + X` | 绿框，进入游戏的无线大厅或无线柜台 |
 | 模拟 GBA 连接线 | `L + R + Y` | 青框，进入连接线柜台 |
-| 在本地与公网之间切换 | `L + R + Select` | 公网模式会开始连接配置的热点和中继 |
+| 在本地与公网之间切换 | `L + R + Select` | 联机已开启时切换网络，关闭时只改变预选模式 |
+
+启动时联机默认关闭。进入柜台前按所需组合键一次，结束后再按同一组合键关闭（红框）。
 
 **本地面对面**直接使用掌机 Wi-Fi，无需中继。**公网**需要双方都能连到同一个 UDP 中继。建议先完成联网，再在游戏内建组或加入。两个模式均需游戏适配。红宝石和蓝宝石使用连接线柜台。
 
@@ -41,7 +46,7 @@ room=1234
 
 - `ssid` 填各自的 2.4 GHz 热点名，最多 32 字节。当前模板没有密码字段。测试可使用隔离的临时开放热点，用完后关闭。
 - `server` 替换成中继的数字 IPv4 地址。双方的 `server`、`port` 和 `room` 必须相同。请自行选择房号，示例中的 1234 仅用于演示。
-- `online=1` 启动时连接。平时单机可设为 `0`，需要时用组合键切换。请勿把个人的 `wifi.ini` 提交到仓库。
+- `online=1` 预选公网，`online=0` 预选本地。按 L + R + X 或 L + R + Y 开启联机后才会连接。请勿把个人的 `wifi.ini` 提交到仓库。
 
 **连接停在哪一步？** 粉框时检查 SSID 和频段，橙框时检查热点认证，黄框时检查 DHCP / ARP，白框时检查中继地址、端口和服务器状态。进入绿框或青框后，仍需在游戏里完成组队。
 
@@ -60,6 +65,8 @@ python3 relay/gbr3_relay.py --host 0.0.0.0 --port 37373
 [v1.4](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.4) 记录了 NDSL 与 3DS 跨网交换。[v1.5](archive/RELEASE_NOTES_v1.5.md) 延续这套联机功能，发布记录重点验证 NDSL 双内核启动和存档。[Celio](../celio-bridge/README.md) 另有 v1.4 实机测试记录，使用 `L + R + Y`。报告问题时请写明固件、主机、游戏修订号、联机方式、主客顺序和双方最后正常的画面。
 
 ## English
+
+Wi-Fi starts off. Press L + R + X (Wireless Adapter) or L + R + Y (Virtual Link Cable) to start and repeat after leaving to turn it off. L + R + Select switches local and online modes. [Link Mini v0.6.0](https://github.com/chr5122/GBR3-Link-Mini/tree/v0.6.0) detects the host automatically. The three Switch trade setups were tested on hardware with the v1.5.7 handheld test build.
 
 For nearby play, choose the same adapter on both systems and use the corresponding in-game counter. For online play, copy [wifi.ini.example](../wifi.ini.example) to `/_gba/wifi.ini`. Enter each console’s own 2.4 GHz hotspot name and the same numeric relay IPv4 address, UDP port and room number. Use an isolated temporary open hotspot for testing. Set `online=0` to start locally.
 

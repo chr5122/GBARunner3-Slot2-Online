@@ -739,6 +739,12 @@ static void drainRx(void)
     }
 }
 
+void lwifi_setChannel(int channel)
+{
+    if (!sOnlineMode)
+        setChannel(channel);
+}
+
 void lwifi_onlineVBlank(void)
 {
     if (!sOnlineMode)
@@ -924,6 +930,38 @@ void lwifi_restoreMode(void)
     sRestoreWifiMode = false;
 }
 
+void lwifi_readMac(void)
+{
+    u8 mac[6];
+    flash_readBytes(F_MAC_ADDRESS, mac, 6);
+    for (int i = 0; i < 3; i++)
+        gLinkWifiMac[i] = (u16)(mac[i * 2] | ((u16)mac[i * 2 + 1] << 8));
+}
+
+void lwifi_deinit(void)
+{
+    sRxFunc = NULL;
+    sOnlineMode = false;
+    sTxPending = false;
+    if (REG_POWCNT & POWCNT_WIFI_ENABLE)
+    {
+        W_IE = 0;
+        W_RXCNT = 0;
+        W_TXREQ_RESET = 0xFFFF;
+        W_TXBUF_RESET = 0xFFFF;
+        W_MODE_RST = 0;
+        W_US_COMPARECNT = 0;
+        W_US_COUNTCNT = 0;
+        W_POWER_TX = 0x000B;
+        W_POWER_US = 1;
+        W_BB_POWER = 0x800D;
+        W_POWERFORCE = 0x8001;
+        W_POWER_048 = 1;
+        sys_setWifiPower(false);
+    }
+    lwifi_restoreMode();
+}
+
 enum LwifiInitCode lwifi_init(int channel, u32* rfPinsStatus, u32* powerClock)
 {
     sOnlineMode = false;
@@ -938,6 +976,7 @@ enum LwifiInitCode lwifi_init(int channel, u32* rfPinsStatus, u32* powerClock)
     W_MODE_RST = 0xFFFF;
     W_IE = 0;
     W_MODE_RST = 0;
+    W_POWERFORCE = 0;
     W_US_COMPARECNT = 0;
     W_US_COUNTCNT = 0;
     W_TXSTATCNT = 0;

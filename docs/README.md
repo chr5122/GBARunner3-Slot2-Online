@@ -1,6 +1,6 @@
 # GBARunner3 文档导航
 
-[返回首页](../README.md) · [v1.5.5 发布说明](../RELEASE_NOTES.md) · [版本下载](../releases/README.md)
+[返回首页](../README.md) · [v1.5.8 发布说明](../RELEASE_NOTES.md) · [版本下载](../releases/README.md)
 
 ## 使用与排查
 

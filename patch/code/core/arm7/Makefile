@@ -112,6 +112,9 @@ $(ARM7ELF)	:	$(OFILES)
 	@echo linking $(notdir $@)
 	@$(LD)  $(LDFLAGS) $(OFILES) $(LIBPATHS) $(LIBS) -o $@
 
+LinkWifi.o : CFLAGS += -mthumb -Os
+RfuRadio.o : CXXFLAGS += -mthumb -Os
+
 
 #---------------------------------------------------------------------------------
 # you need a rule like this for each extension you use as binary data 

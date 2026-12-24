@@ -75,11 +75,17 @@ struct Remote {
 
 Mailbox* volatile requested;
 Mailbox* box;
-bool attempted;
+bool radioPowered;
+bool powerFailed;
 bool activeOnline;
 bool localReliable;
 u32 localRelOfferPeer;
 bool isCableSession;
+u8 activeLocalCh;
+u8 localScanIdx;
+u8 localScanDwell;
+u8 localLockTicks;
+u8 cableScanTicks;
 u32 switchWait;
 u32 txSequence;
 u32 vblankTick;
@@ -537,6 +543,11 @@ void received(const u16* mac, const u8* data, u32 bytes)
         diagLastRxSeq = static_cast<u16>(msg.words[0] & 0xFFFFu);
 
     observeMode(msg);
+    if (!activeOnline)
+    {
+        localLockTicks = (msg.type == Leave) ? 0u : 180u;
+        cableScanTicks = 0u;
+    }
 
     if (msg.type == Leave && relSession != 0 &&
         msg.sender == relPeerId && msg.recipient == relMyId)
@@ -697,7 +708,7 @@ bool rfu_radioIsActive()
 
 bool rfu_radioWantsFastPoll()
 {
-    if (!box)
+    if (!box || !radioPowered)
         return false;
     if (box->online.enabled && !lwifi_onlineIsReady())
         return true;
@@ -723,6 +734,11 @@ static enum LwifiInitCode initTransport(Mailbox* m, bool online, u32* rfPinsStat
     m->online.stage = ONL_OFF;
     m->online.myIp = 0;
     m->online.peers = 0;
+    activeLocalCh = kLocalChannel;
+    localScanIdx = 0;
+    localScanDwell = 0;
+    localLockTicks = 0;
+    cableScanTicks = 0;
     return lwifi_init(kLocalChannel, rfPinsStatus, powerClock);
 }
 
@@ -731,40 +747,98 @@ void rfu_radioUpdate(bool isVBlank)
     if (!box)
     {
         auto* candidate = requested;
-        if (attempted || !candidate || candidate->magic != kMailboxMagic)
+        if (!candidate || candidate->magic != kMailboxMagic)
             return;
-        attempted = true;
-        candidate->radioStage = 1;
+        lwifi_readMac();
+        candidate->endpoint = endpoint(gLinkWifiMac);
+        candidate->extKeys = *reinterpret_cast<volatile u16*>(0x04000136);
+        candidate->radioStage = 5;
+        radioPowered = false;
+        powerFailed = false;
+        activeOnline = false;
+        box = candidate;
+    }
+    if (isVBlank)
+        box->extKeys = *reinterpret_cast<volatile u16*>(0x04000136);
+
+    const bool wantPower = (box->outHead.aux & 2u) != 0u;
+    if (!wantPower)
+    {
+        powerFailed = false;
+        if (!radioPowered)
+        {
+            box->outTail.value = box->outHead.value;
+            return;
+        }
+        const bool canFlushLeave = (box->outTail.value != box->outHead.value) &&
+                                   (!activeOnline || lwifi_onlineIsReady()) &&
+                                   switchWait < 5u;
+        if (canFlushLeave)
+        {
+            if (isVBlank) ++switchWait;
+        }
+        else
+        {
+            switchWait = 0;
+            lwifi_deinit();
+            radioPowered = false;
+            activeOnline = false;
+            fastPollUntil = 0;
+            repeatLeft = 0;
+            localReliable = false;
+            localRelOfferPeer = 0;
+            isCableSession = false;
+            relReset(0);
+            box->online.stage = ONL_OFF;
+            box->outTail.value = box->outHead.value;
+            box->radioStage = 5;
+            return;
+        }
+    }
+    else if (!radioPowered)
+    {
+        if (powerFailed)
+        {
+            box->outTail.value = box->outHead.value;
+            return;
+        }
+        box->radioStage = 1;
         if (isDSiMode() && !lwifi_selectNtrMode())
         {
-            candidate->radioStage = 4;
+            powerFailed = true;
+            box->radioStage = 4;
             return;
         }
         u32 rfPinsStatus, powerClock;
-        const bool wantOnline = candidate->online.enabled && candidate->online.ssidLen > 0 && candidate->online.serverIp != 0;
-        enum LwifiInitCode initCode = initTransport(candidate, wantOnline, &rfPinsStatus, &powerClock);
-        candidate->initCode = initCode;
-        candidate->rfPinsStatus = rfPinsStatus;
-        candidate->powerClock = powerClock;
+        const bool wantOnline = box->online.enabled && box->online.ssidLen > 0 && box->online.serverIp != 0;
+        enum LwifiInitCode initCode = initTransport(box, wantOnline, &rfPinsStatus, &powerClock);
+        box->initCode = initCode;
+        box->rfPinsStatus = rfPinsStatus;
+        box->powerClock = powerClock;
         if (initCode != LWIFI_OK)
         {
-            lwifi_restoreMode();
-            candidate->radioStage = 3;
+            lwifi_deinit();
+            powerFailed = true;
+            box->radioStage = 3;
             return;
         }
+        radioPowered = true;
         activeOnline = wantOnline;
         localReliable = false;
         localRelOfferPeer = 0;
         isCableSession = false;
-        box = candidate;
+        switchWait = 0;
+        repeatLeft = 0;
         relReset(0);
+        memset(remotes, 0, sizeof(remotes));
+        nextRemote = 0;
         lwifi_setRxCallback(received);
         box->endpoint = endpoint(gLinkWifiMac);
-        box->extKeys = *reinterpret_cast<volatile u16*>(0x04000136);
         box->radioStage = 2;
     }
+
     const bool wantOnline = box->online.enabled && box->online.ssidLen > 0 && box->online.serverIp != 0;
-    if (wantOnline != activeOnline)
+    if (wantPower && wantOnline != activeOnline)
     {
         const bool canFlushOut = (box->outTail.value != box->outHead.value) &&
                                  (!activeOnline || lwifi_onlineIsReady()) &&
@@ -801,15 +875,44 @@ void rfu_radioUpdate(bool isVBlank)
             return;
         }
     }
-    else
+    else if (wantPower)
     {
+        // While powering down, keep the bounded wait for queued frames across polls.
         switchWait = 0;
     }
     if (isVBlank)
     {
-        box->extKeys = *reinterpret_cast<volatile u16*>(0x04000136);
         ++vblankTick;
         lwifi_onlineVBlank();
+        if (!activeOnline)
+        {
+            if (cableScanTicks)
+                --cableScanTicks;
+            if (localLockTicks)
+            {
+                --localLockTicks;
+                localScanDwell = 0;
+            }
+            else if ((box->outHead.aux & 1u) != 0u || cableScanTicks != 0u)
+            {
+                if (++localScanDwell >= 18u)
+                {
+                    localScanDwell = 0;
+                    localScanIdx = (localScanIdx >= 2u) ? 0u : static_cast<u8>(localScanIdx + 1u);
+                }
+            }
+            else
+            {
+                localScanIdx = 0;
+                localScanDwell = 0;
+            }
+            const u8 target = (localScanIdx == 0u) ? 11u : (localScanIdx == 1u ? 1u : 6u);
+            if (target != activeLocalCh)
+            {
+                activeLocalCh = target;
+                lwifi_setChannel(static_cast<int>(target));
+            }
+        }
         RfuDiag* diag = rfuDiagBlock();
         if (diag->a7.magic == RFU_DIAG_MAGIC)
             diag->a7.arm7Tick++;
@@ -872,6 +975,26 @@ void rfu_radioUpdate(bool isVBlank)
                 continue;
             }
             observeMode(msg);
+            if (!activeOnline)
+            {
+                if (msg.type == Leave)
+                {
+                    localLockTicks = 0u;
+                    cableScanTicks = 0u;
+                }
+                else if (msg.type == Advertisement)
+                {
+                    if (isCableSession)
+                        cableScanTicks = 30u;
+                    else
+                        localLockTicks = 0u;
+                }
+                else
+                {
+                    localLockTicks = 180u;
+                    cableScanTicks = 0u;
+                }
+            }
             const auto* remote = msg.recipient ? findRemote(msg.recipient) : nullptr;
             const u16* dst = remote ? remote->mac : broadcast;
 

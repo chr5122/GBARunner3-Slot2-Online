@@ -27,6 +27,8 @@ struct LwifiOnlineCfg {
 
 enum LwifiInitCode lwifi_init(int channel, u32* rfPinsStatus, u32* powerClock);
 enum LwifiInitCode lwifi_initOnline(const struct LwifiOnlineCfg* cfg, u32* rfPinsStatus, u32* powerClock);
+void lwifi_readMac(void);
+void lwifi_deinit(void);
 
 /// Select only the DS-compatible Wi-Fi controller when booted in DSi mode.
 bool lwifi_selectNtrMode(void);
@@ -45,6 +47,7 @@ typedef void (*lwifi_rx_func_t)(const u16* srcMac, const u8* payload, u32 payloa
 void lwifi_setRxCallback(lwifi_rx_func_t func);
 
 void lwifi_poll(void);
+void lwifi_setChannel(int channel);
 void lwifi_onlineVBlank(void);
 bool lwifi_onlineIsReady(void);
 bool lwifi_sendOnlineEcho(const void* payload, u32 payloadLen);

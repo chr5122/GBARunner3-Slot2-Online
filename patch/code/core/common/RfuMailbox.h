@@ -38,6 +38,7 @@ struct Message {
 };
 struct alignas(32) Index {
     volatile u32 value;
+    volatile u32 aux;
 };
 struct alignas(32) Mailbox {
     u32 magic;

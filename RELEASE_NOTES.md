@@ -1,31 +1,35 @@
-# GBARunner3 v1.5.5 · 修复 v1.5.4 联机问题 / Link fixes for v1.5.4
+# GBARunner3 v1.5.8 · 按需启用 Wi-Fi 与 Link Mini v0.6.0 / On-demand Wi-Fi and Link Mini
 
-**[下载掌机程序 · Download GBARunner3_v1.5.5.nds](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.5.5/GBARunner3_v1.5.5.nds)** · [校验值 · SHA-256](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.5.5/SHA256SUMS.txt) · [v1.5.4](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.4)
+**[下载 / Download GBARunner3_v1.5.8.nds](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.5.8/GBARunner3_v1.5.8.nds)** · [校验表 / Checksums](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.5.8/SHA256SUMS.txt) · [上一版 / v1.5.5](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.5)
 
-## 从 v1.5.4 升级
+## 从 v1.5.5 升级
 
-感谢玩家反馈。若你在《红宝石／蓝宝石》联机时搜不到对方、在柜台等了一会儿再确认就报通信错误，建议两台掌机一起升级。
+**进入游戏时默认关闭联机。** 单机游玩无需操作。联机前按一次对应组合键，正常退房后再按一次，红框表示关闭。已有的 `wifi.ini` 可以保留，`online=1` 只预选公网模式，开启联机时才连接。
 
-- **虚拟连接线（L + R + Y）**　修复从 SD 启动时配对状态可能写不进去、过早判定组长和确认后误超时的问题。恢复取消和断线通知，避免对方离开后一直等待。两端都支持新版协议时，本地模式可提前发送下一轮，并减少重复补发。
-- **本地无线（L + R + X）**　发送拥堵时按顺序暂存数据，优先发送游戏数据。所有缓冲区都满时会报告失败，重发仍使用最后一条已接受的数据。
-- **Slot-2 卡带存档**　改善保存时暗洞光圈跳动或画面撕裂的问题。读取和校验 Flash 时，如果中途处理了游戏中断，会重新选择原存储区。
+| 掌机按键 | 功能 | 配合 Switch 交换时 |
+| --- | --- | --- |
+| L + R + X | 绿框，模拟无线适配器 | 火红／叶绿，任一端都能当组长 |
+| L + R + Y | 青框，虚拟连接线 | 红宝石／蓝宝石，先让 Switch 火红／叶绿当组长 |
+| L + R + Select | 配置好热点和中继后切换本地／公网 | 与 Switch 联机请选择本地模式 |
 
-**安装**　先备份存档和旧版程序，再替换 `.nds`。TWiLight Menu++ 用户沿用 `/_nds/TWiLightMenu/emulators/GBARunner3.nds`。实体卡和 SD 版共用同一个文件。原有配置和公网中继可继续使用。使用 SD 游戏时，插着游戏代码匹配的卡带仍可能写入卡带存档。
+与 Switch 交换需要另行安装 [GBR3 Link Mini v0.6.0](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.6.0)。板子会自动识别模式，配对时无需按 BOOT。两台掌机直接联机无需开发板。
 
-**验证范围**　双 melonDS 复测了红宝石配对后延迟确认、注入一次丢包后在交换房走动，以及火红无线大厅和模拟 SD 存档。两个内核的队列、补发和模拟 Flash 切区测试通过。本轮未验证实卡暗洞显示、完整交换、Switch 桥接或公网联机。
+- 合并 v1.5.6 和 v1.5.7 的自动扫频功能。本地无线搜索和虚拟连接线配对会轮询信道 11、1、6，收到对端消息后锁定信道。
+- Wi-Fi 随联机模式启用和关闭。若退出消息持续堵在队列中，等待五帧后停止等待并关闭无线。保留 v1.5.5 的本地重发修复，队列拒绝的数据不会覆盖最后一次成功入队的数据。
+- 先备份旧程序和存档，再替换 `.nds`。TWiLight Menu++ 使用 `/_nds/TWiLightMenu/emulators/GBARunner3.nds`。从 SD 启动游戏时，插着匹配的实体卡仍可能写入卡带存档。
+
+**验证范围**　v1.5.8 完成双 melonDS 无线开关、红宝石连接线丢包、火红无线互动及模拟 SD 存档检查。两种内核均通过队列、关电超时和模拟 Flash 检查。三种 Switch 交换的实机记录来自 v1.5.7 测试版与 Link Mini v0.6.0。本版尚未复测实机交换、实体卡写入或公网联机，也没有测量续航提升。
 
 ## English
 
-If Ruby or Sapphire could not find a partner in v1.5.4, or waiting at the counter caused a communication error, update both handhelds.
+**Multiplayer starts off.** Press L + R + X for Wireless Adapter (green) or L + R + Y for Virtual Link Cable (cyan). After leaving the room, repeat the shortcut to turn Wi-Fi off (red). Keep your existing `wifi.ini`. The `online=1` setting selects online mode. The connection starts when you enable multiplayer. With a configured hotspot and relay, L + R + Select switches between local and online play.
 
-- **Virtual Link Cable (L + R + Y)** fixes pairing from SD, early host selection and a timeout after delayed confirmation. Cancelling or losing a partner now signals the game. Two updated devices can send the next round early and avoid redundant retries.
-- **Local Wireless Adapter (L + R + X)** queues game data in order under load. If all buffers fill up, a failed send leaves the last accepted packet available for retry.
-- **Slot-2 saves** improve interrupt handling to reduce flicker in dark areas. Flash reads and verification restore the selected bank after servicing a game interrupt.
+- Local pairing scans channels 11, 1 and 6. For Switch trades use local mode and [Link Mini v0.6.0](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.6.0). Either side can host FireRed / LeafGreen with X. For Ruby / Sapphire, open a FireRed / LeafGreen room on Switch first, then use Y on DS. Use the full shortcuts above. Pairing is automatic.
+- Shutdown stops waiting for blocked outgoing messages after five frames. Local retries retain the last accepted packet when the queue is full.
+- Back up saves and the previous runner before replacing the NDS file. TWiLight Menu++ uses `/_nds/TWiLightMenu/emulators/GBARunner3.nds`. A matching Slot-2 cartridge can receive saves even when launching a game from SD.
 
-Back up saves and the old runner, then replace the NDS file. TWiLight Menu++ uses `/_nds/TWiLightMenu/emulators/GBARunner3.nds`. A matching Slot-2 cartridge can receive saves even when the game runs from SD. Existing relay and Wi-Fi settings still apply.
+Dual melonDS tests covered radio toggling, Ruby cable play with injected loss, FireRed wireless interaction and emulated SD saves. Both cores passed host checks for queue behavior, shutdown timeout and simulated Flash access. Hardware Switch trades used the v1.5.7 test build with Mini v0.6.0. Hardware trades, cartridge writes, battery life and internet play have not been verified on v1.5.8.
 
-Dual melonDS tests covered delayed pairing and movement after one injected packet loss in Ruby, plus the FireRed wireless lobby and emulated SD saves. Both cores passed host tests for queueing, retries and simulated Flash bank changes. Physical cartridge visuals, full trades, Switch bridging and internet play were not retested for this build.
+[使用说明 / Setup](https://github.com/chr5122/GBARunner3-Slot2-Online/blob/v1.5.8/README.md) · [联机 / Multiplayer](https://github.com/chr5122/GBARunner3-Slot2-Online/blob/v1.5.8/docs/ONLINE.md)
 
-[安装与使用 / Setup](https://github.com/chr5122/GBARunner3-Slot2-Online/blob/v1.5.5/README.md) · [联机指南 / Multiplayer](https://github.com/chr5122/GBARunner3-Slot2-Online/blob/v1.5.5/docs/ONLINE.md)
-
-`GBARunner3_v1.5.5.nds` · 402,432 bytes · SHA-256 `190b744f341ff376b9d663da539de05c7ad2140e45302e43ddc3aa0d32b981d0`
+`GBARunner3_v1.5.8.nds` · 400,896 bytes · SHA-256 `9ccd6c346517ba5ffc698e49b5d04dd37c328a3e5cea797e16ac9f2a7fefdf38`

@@ -1,6 +1,17 @@
+# GBARunner3 v1.5.8 · 2026-12-24
+
+[下载与升级](RELEASE_NOTES.md) · [Link Mini v0.6.0 配对指南](docs/ONLINE.md#switch)
+
+- 联机默认关闭。按 L + R + X 或 L + R + Y 启用 Wi-Fi，重复对应组合键关闭。修正测试版退出等待计数在每次轮询中清零的问题。
+- 合并 v1.5.6 本地无线搜索和 v1.5.7 虚拟连接线配对的信道切换逻辑。支持信道 11、1 和 6，适配 Switch 当组长。
+- 保留 v1.5.5 对满队列的保护，避免重发未被接受的数据。ARM7 无线模块采用 Thumb 编译，静态栈预留 2,488 字节。Patch ARM9 的 sendOnlineTx 使用 Thumb 指令，保持 SD 缓存地址和队列容量不变。
+- `GBARunner3_v1.5.8.nds` · 400,896 bytes · SHA-256 `9ccd6c346517ba5ffc698e49b5d04dd37c328a3e5cea797e16ac9f2a7fefdf38`
+
+---
+
 # GBARunner3 v1.5.5 · 2026-12-23
 
-[下载与升级](RELEASE_NOTES.md) · [修复前的 v1.5.4](docs/archive/RELEASE_NOTES_v1.5.4.md)
+[下载与升级](docs/archive/RELEASE_NOTES_v1.5.5.md) · [修复前的 v1.5.4](docs/archive/RELEASE_NOTES_v1.5.4.md)
 
 - 修复 v1.5.4 的虚拟连接线配对异常。Save 内核改用 32 位字段保存连接状态，红蓝宝石在配对前不再提前上报组长。进入已连接状态时刷新对端计时，恢复取消和断线提示。
 - 本地虚拟连接线协商成功后使用两轮窗口。迟到包的应答带回复标志，缺口补发与超时重试共享计时。未协商时保留单轮窗口。

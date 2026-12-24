@@ -1,10 +1,10 @@
-# GBARunner3 v1.5.5 · 卡带汉化与联机 / Slot-2 & Online
+# GBARunner3 v1.5.8 · 卡带汉化与联机 / Slot-2 & Online
 
-**[下载 v1.5.5 固件](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.5.5/GBARunner3_v1.5.5.nds)** · [全部附件与校验值](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.5) · [English](#english) · [版本沿革](#版本沿革) · [开发文档](docs/README.md)
+**[下载 v1.5.8 固件](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.5.8/GBARunner3_v1.5.8.nds)** · [全部附件与校验值](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.8) · [English](#english) · [版本沿革](#版本沿革) · [开发文档](docs/README.md)
 
 这是基于 Gericom 的 GBARunner3 和卧看微尘（Wokann）的 Slot-2 改进开发的社区分支，由 chr5122 维护。支持在 DS Lite 上用实体 GBA 卡带加载汉化补丁，也可以从 SD 卡启动游戏。兼容的游戏可通过掌机内置 Wi-Fi 面对面联机或连接公网中继。
 
-**v1.5.5 修复了 v1.5.4 的联机问题。** 《红宝石／蓝宝石》配对后可以等待再确认，断线后游戏能收到提示。本版还改进了本地无线拥堵时的数据发送和实体卡存档时的画面表现。[本版发布说明](RELEASE_NOTES.md)
+**v1.5.8 默认关闭联机。** 需要联机时按 L + R + X 或 L + R + Y，结束后再按一次同一组合键，红框表示关闭。本地搜索增加 11、1、6 信道轮询，可配合 Link Mini v0.6.0 加入 Switch 创建的交换房间。[本版发布说明](RELEASE_NOTES.md)
 
 ## 选择启动方式
 
@@ -32,9 +32,9 @@
 | `L + R + Y` | 虚拟连接线，青框 | 连接线交换或对战柜台 |
 | `L + R + Select` | 本地与公网切换 | 两台掌机选择相同的网络模式 |
 
-- **NDSL 与 Switch**　搭配 [GBR3 Link Mini v0.4.0](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.4.0) 的 ESP32-S3。NDSL 选本地绿框无线，在《火红／叶绿》无线俱乐部当双人交换组长。长按 BOOT 约一秒后松开，再让 Switch 加入。[新板首次安装](https://github.com/chr5122/GBR3-Link-Mini/blob/main/INSTALL.md) · [配对与排查](docs/ONLINE.md#switch)
+- **NDSL 与 Switch**　使用 [Link Mini v0.6.0](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.6.0) 和本地模式。火红／叶绿用绿框，任一端都能当组长。红宝石／蓝宝石用青框，先让 Switch 火红／叶绿当组长。板子自动识别模式。[首次安装](https://github.com/chr5122/GBR3-Link-Mini/blob/v0.6.0/INSTALL.md) · [配对步骤与实测版本](docs/ONLINE.md#switch)
 - **面对面**　两台选择相同的联机方式，再进入游戏内对应的柜台。红宝石和蓝宝石使用虚拟连接线。
-- **公网**　两台分别把 [wifi.ini.example](wifi.ini.example) 复制为 `/_gba/wifi.ini`，填写各自的热点名称和相同的中继 IPv4、UDP 端口及房间号。设置 `online=0` 可让游戏启动时不扫描热点。[联机设置与中继搭建](docs/ONLINE.md)
+- **公网**　两台分别把 [wifi.ini.example](wifi.ini.example) 复制为 `/_gba/wifi.ini`，填写各自的热点名称和相同的中继 IPv4、UDP 端口及房间号。`online=1` 预选公网，按 X 或 Y 的组合键后才开始连接。[联机设置与中继搭建](docs/ONLINE.md)
 - **Celio**　通过 [Celio Bridge](celio-bridge/) 接入 Celio 房间。桥接使用虚拟连接线，已有 v1.4 实机交换记录，对战仍在测试。两台 GBR3 直接联机无需额外运行这个桥接程序。
 
 ## 版本沿革
@@ -50,23 +50,24 @@
 | **v1.5 · 双核合一** | 同一个 `.nds` 自动选择 Patch 或 Save 内核，减少卡带和 SD 存档时的停顿与杂音 | [正式版](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5) |
 | **v1.5.4 · 无线联机** | 减少本地与公网 RFU 等待，新增 REL1 本地重传，配套 ESP32-S3 桥接 | [正式版](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.4) · [Link Mini](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.4.0) |
 | **v1.5.5 · 联机修复** | 修复连接线配对和误超时，改进无线重发及卡带存档时的画面表现 | [正式版](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.5) |
+| **v1.5.8 · 按需启用 Wi-Fi** | 本地无线和连接线自动扫频，适配 Switch 当组长 | [下载](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.8) · [Link Mini](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.6.0) |
 
 [逐项改动](docs/CHANGE_INDEX.md) · [完整更新日志](CHANGELOG.md) · [架构](docs/ARCHITECTURE.md) · [编译](docs/BUILD.md) · [反馈问题](https://github.com/chr5122/GBARunner3-Slot2-Online/issues)
 
 ## English
 
-This unofficial GBARunner3 fork combines Slot-2 cartridge patches, SD ROM loading and multiplayer over the console’s built-in Wi-Fi. **[Download the single v1.5.5 executable](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.5.5/GBARunner3_v1.5.5.nds)** or [get the source, checksums and relay](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.5).
+This unofficial GBARunner3 fork combines Slot-2 cartridge patches, SD ROM loading and multiplayer over the console’s built-in Wi-Fi. **[Download the single v1.5.8 executable](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.5.8/GBARunner3_v1.5.8.nds)** or [get the source, checksums and relay](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.8).
 
 Back up your saves and supply your own GBA BIOS at `/_gba/bios.bin`. Copy any required [game profiles](save/configs/) to `/_gba/configs/`.
 
 - **Retail cartridge on DS / DS Lite** — Launch the `.nds` directly with a valid Slot-2 cartridge inserted. The Patch core uses the cartridge save. An optional `/_gba/titles/<game code><revision>.patch` applies a translation. Missing patches allow normal play. Invalid patches stop loading.
 - **SD ROM** — Back up the existing emulator, then install the file as `/_nds/TWiLightMenu/emulators/GBARunner3.nds`. Selecting a `.gba` in TWiLight Menu++ starts the Save core. By default it uses a matching cartridge save when available, otherwise an SD `.sav`. Direct launch without a cartridge uses `/rom.gba`.
-- **DS Lite to Switch** — [Set up Link Mini v0.4.0](https://github.com/chr5122/GBR3-Link-Mini/blob/main/INSTALL.md#english) on one ESP32-S3. Lead a local Wireless Club trade on DS Lite with `L + R + X`, hold BOOT for one second, release and join on Switch. Two DS handhelds can play directly without the board.
-- **Multiplayer** — Use `L + R + X` for Wireless Adapter, `L + R + Y` for Virtual Link Cable and `L + R + Select` for Local / Online. For online play, copy [the template](wifi.ini.example) to `/_gba/wifi.ini` and use the same relay IPv4, port and room on both consoles. See [relay setup](docs/ONLINE.md#english) and the optional [Celio bridge](celio-bridge/).
+- **DS Lite to Switch** — [Set up Link Mini v0.6.0](https://github.com/chr5122/GBR3-Link-Mini/blob/v0.6.0/INSTALL.md#english) and choose local mode. Either side can host FireRed / LeafGreen trades with L + R + X. For Ruby / Sapphire, let Switch host first and use L + R + Y on DS Lite. Mini detects the mode automatically. Two DS handhelds can play directly without the board.
+- **Multiplayer** — The radio starts off. Repeat the active shortcut to turn it off after leaving the room. Use `L + R + X` for Wireless Adapter, `L + R + Y` for Virtual Link Cable and `L + R + Select` for Local / Online. For online play, copy [the template](wifi.ini.example) to `/_gba/wifi.ini` and use the same relay IPv4, port and room on both consoles. See [relay setup](docs/ONLINE.md#english) and the optional [Celio bridge](celio-bridge/).
 
 The [v1.1 single-player builds](releases/v1.1/) addressed audio pops during scene changes, cave lighting glitches in Pokémon Emerald and soft reset issues. Local wireless arrived in v1.2, Virtual Link Cable in v1.3 and online relay play in v1.4. The [change index](docs/CHANGE_INDEX.md) links to the original test reports.
 
-See the [v1.5.5 release notes](RELEASE_NOTES.md) for fixes to v1.5.4 pairing, local wireless retries and Slot-2 saves and the [v1.5 notes](docs/archive/RELEASE_NOTES_v1.5.md) for boot and save behavior.
+See the [v1.5.8 release notes](RELEASE_NOTES.md) for Wi-Fi power control, channel scanning and hardware test scope. See the [v1.5 notes](docs/archive/RELEASE_NOTES_v1.5.md) for boot and save behavior.
 
 ## 致谢 / Credits
 
