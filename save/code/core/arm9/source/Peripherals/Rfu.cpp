@@ -1464,8 +1464,14 @@ constexpr GameHooks kGames[] = {
       0x1c30ca, 0x1c31c0, 0x1c739c, 0x1c3abc, 0x1c3be8 },
     { GAMECODE("BPEJ"), 0x03007608, 0x290fa0, 0x295624, 0x1eda8675,
       0x290fbe, 0x2910b4, 0x2952f4, 0x2919b0, 0x291adc },
+    { GAMECODE("BPES"), 0x03007868, 0x2ea1a4, 0x2ee828, 0xa7941612,
+      0x2ea1c2, 0x2ea2b8, 0x2ee4f8, 0x2eabb4, 0x2eace0 },
     { GAMECODE("BPEE"), 0x03007868, 0x2e2a18, 0x2e709c, 0xdc53d687,
       0x2e2a36, 0x2e2b2c, 0x2e6d6c, 0x2e3428, 0x2e3554 },
+    { GAMECODE("BPRS"), 0x03007328, 0x1dec48, 0x1e3300, 0x41d2c819,
+      0x1dec66, 0x1ded5c, 0x1e2fd0, 0x1df658, 0x1df784 },
+    { GAMECODE("BPGS"), 0x03007328, 0x1dec24, 0x1e32dc, 0x06160f68,
+      0x1dec42, 0x1ded38, 0x1e2fac, 0x1df634, 0x1df760 },
     { GAMECODE("BPRE"), 0x03007438, 0x1df114, 0x1e37cc, 0x4d9efd15,
       0x1df132, 0x1df228, 0x1e349c, 0x1dfb24, 0x1dfc50 },
     { GAMECODE("BPGE"), 0x03007438, 0x1df0f0, 0x1e37a8, 0xaf87d2f2,
@@ -1518,10 +1524,11 @@ unsigned rfu_install(u32 gameCode, u8 revision, bool startActive)
         ipc_sendWordDirect(IPC_FIFO_MSG(RFU_DIAG_IPC_CHANNEL, gRfuDiagAddr >> 5));
     }
     if (gameCode == GAMECODE("AXVJ") || gameCode == GAMECODE("AXPJ") ||
-        gameCode == GAMECODE("AXVE") || gameCode == GAMECODE("AXPE"))
+        gameCode == GAMECODE("AXVE") || gameCode == GAMECODE("AXPE") || gameCode == GAMECODE("AXPS") || gameCode == GAMECODE("AXVS"))
     {
         struct RsCfg { u16 dis, lm1, gmp, ena, lm2, bl2; u32 sig, gl; };
-        static constexpr RsCfg kRs[2] = {
+        static constexpr RsCfg kRs[] = {
+            { 0x88e8, 0x8a14, 0x8028, 0x8948, 0x778c, 0xfc4c, 0xb8125ce3u, 0x03003080u },
             // US 1.2 (AXVE/AXPE) & US-1.2-base CHS Ruby/Sapphire (AXVJ/AXPJ)
             { 0x871c, 0x8848, 0x7e5c, 0x877c, 0x762c, 0xfc16, 0x7a6ef38bu, 0x03003070u },
             // JP 1.0/1.1 (AXVJ/AXPJ) & JP-1.1-base CHS Ruby/Sapphire
@@ -1620,11 +1627,14 @@ unsigned rfu_install(u32 gameCode, u8 revision, bool startActive)
     emRfuGetMpIdAddr = 0;
     {
         struct CableCfg { u32 code; u16 dis, lm1, gmp, ena, lm2, bl2, gsi, pad; u32 gl, wt, rmp; };
-        static constexpr CableCfg kCable[6] = {
+        static constexpr CableCfg kCable[] = {
             { GAMECODE("BPEJ"), 0xaff8, 0xb0f4, 0xa02c, 0xb050, 0x95b8, 0xfd38, 0xadc4, 0, 0x03003210u, 0x0300319cu, 0x0800ffd0u },
+            { GAMECODE("BPES"), 0xb53c, 0xb638, 0xa468, 0xb594, 0x9a1c, 0xfd24, 0xb2e8, 0, 0x03003170u, 0x030030fcu, 0x080104d0u },
             { GAMECODE("BPEE"), 0xb53c, 0xb638, 0xa468, 0xb594, 0x9a1c, 0xfd24, 0xb2e8, 0, 0x03003170u, 0x030030fcu, 0x080104d0u },
             { GAMECODE("BPRJ"), 0xac7c, 0xad78, 0x9e24, 0xacd4, 0x9510, 0xfc88, 0xaa54, 0, 0x03003ff0u, 0x03003f7cu, 0x080fb534u },
             { GAMECODE("BPGJ"), 0xac7c, 0xad78, 0x9e24, 0xacd4, 0x9510, 0xfc88, 0xaa54, 0, 0x03003ff0u, 0x03003f7cu, 0x080fb50cu },
+            { GAMECODE("BPRS"), 0xb208, 0xb304, 0xa370, 0xb260, 0x9a58, 0xfc8a, 0xafc0, 0, 0x03003f00u, 0x03003e8cu, 0x080fa804u },
+            { GAMECODE("BPGS"), 0xb208, 0xb304, 0xa370, 0xb260, 0x9a58, 0xfc8a, 0xafc0, 0, 0x03003f00u, 0x03003e8cu, 0x00000000u },
             { GAMECODE("BPRE"), 0xb29c, 0xb398, 0xa404, 0xb2f4, 0x9aec, 0xfc8a, 0xb054, 0, 0x03003fb0u, 0x03003f3cu, 0x080fa4c8u },
             { GAMECODE("BPGE"), 0xb29c, 0xb398, 0xa404, 0xb2f4, 0x9aec, 0xfc8a, 0xb054, 0, 0x03003fb0u, 0x03003f3cu, 0u },
         };

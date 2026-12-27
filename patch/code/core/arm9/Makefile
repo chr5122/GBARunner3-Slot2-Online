@@ -11,6 +11,8 @@ endif
 	$(SILENTCMD)$(CXX) -MMD -MP -MF $(DEPSDIR)/$*.size.d $(CXXFLAGS) -mthumb -Os -c $< -o $@ $(ERROR_FILTER)
 
 include $(DEVKITARM)/ds_rules
+Rfu.o: CXXFLAGS += -Os
+ExternalPatch.o SaveTagScanner.o SplashScreen.o AppSettingsService.o main.o: CXXFLAGS += -Os
 
 #---------------------------------------------------------------------------------
 # TARGET is the name of the output
