@@ -65,9 +65,11 @@
 
 ## English
 
-[chr5122](https://github.com/chr5122) develops and maintains this community fork of Gericom’s GBARunner3 with Wokann’s Slot-2 work. **[Download v1.6 pre-release](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6.nds)** or [stay on stable v1.5.8](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.8).
+**[Download v1.6 pre-release](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6.nds)** · [307 game profiles](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6_configs.zip) · [Release notes and checksums](RELEASE_NOTES.md#english) · [Stable v1.5.8](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.8)
 
-Back up your saves and supply your own 16 KiB GBA BIOS at `/_gba/bios.bin`. Copy missing [profiles](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6_configs.zip) to `/_gba/configs/`. Games and translation patches are not included. Launch the NDS file and press SELECT for English.
+[chr5122](https://github.com/chr5122) develops and maintains this community fork of Gericom’s GBARunner3, building on Wokann’s Slot-2 work. Play from a physical GBA cartridge or an SD card, apply a patch to a cartridge game at runtime, and use the handheld’s built-in Wi-Fi for local or online multiplayer.
+
+**To switch to English, open `GBARunner3_v1.6.nds` directly and press SELECT.** Press X or tap the lower screen to choose the game display and set up multiplayer. The launcher remembers your language. [See what changed and what we tested](RELEASE_NOTES.md#english).
 
 <p align="center">
   <a href="docs/screenshots/v1.6/cart-en.png"><img src="docs/screenshots/v1.6/cart-en.png" width="256" height="384" alt="Slot-2 launcher and local play settings"></a>
@@ -77,20 +79,66 @@ Back up your saves and supply your own 16 KiB GBA BIOS at `/_gba/bios.bin`. Copy
 
 <p align="center"><em>Slot-2 launcher · SD browser and Wi-Fi · Room keypad · melonDS</em></p>
 
-- **Retail cartridge on DS / DS Lite** — Press A to start or Y for supported cartridge backup options. Optional cartridge patches go in `/_gba/titles/`.
-- **SD game** — Press B with a cartridge inserted. Without a cartridge the file browser opens automatically. TWiLight Menu++ can still pass a game path directly. The Save core prefers a matching cartridge save. Power off and remove the cartridge first if you want to use only the SD save.
-- **DS Lite to Switch** — [Set up Link Mini v0.6.0](https://github.com/chr5122/GBR3-Link-Mini/blob/v0.6.0/INSTALL.md#english) and choose local mode. Either side can host FireRed / LeafGreen trades with L + R + X. For Ruby / Sapphire, let Switch host first and use L + R + Y on DS Lite. Mini detects the mode automatically. Two DS handhelds can play directly without the board.
-- **Multiplayer** — The radio starts off. Repeat the active shortcut to turn it off after leaving the room. Use `L + R + X` for Wireless Adapter, `L + R + Y` for Virtual Link Cable and `L + R + Select` for Local / Online. Press X in the launcher to select Wi-Fi, scan for an open hotspot and run the network test. Use the same relay and room on both consoles. See [relay setup](docs/ONLINE.md#english) and the optional [Celio bridge](celio-bridge/).
+[Installation](#installation-and-cartridge-patches) · [Launch options](#how-games-and-saves-are-loaded) · [Multiplayer](#multiplayer) · [Version history](#version-history) · [Documentation](docs/README.md#english)
 
-The [v1.1 single-player builds](releases/v1.1/) addressed audio pops during scene changes, cave lighting glitches in Pokémon Emerald and soft reset issues. Local wireless arrived in v1.2, Virtual Link Cable in v1.3 and online relay play in v1.4. The [change index](docs/CHANGE_INDEX.md) links to the original test reports.
+### Installation and cartridge patches
 
-See the [v1.6 release notes](RELEASE_NOTES.md) for test coverage and the [v1.5.8 release notes](docs/archive/RELEASE_NOTES_v1.5.8.md) for Wi-Fi power control, channel scanning and hardware test scope. See the [v1.5 notes](docs/archive/RELEASE_NOTES_v1.5.md) for boot and save behavior.
+1. **Back up your saves.** If you already use v1.5.8, replace just the `.nds` file. Keep your settings, patches and saves. Keep the old executable too if you want to switch back.
+2. **For a new installation**, copy the NDS file to your storage card. Create `/_gba/` at the root and put your own 16 KiB GBA BIOS at `/_gba/bios.bin`. You need it even when playing a cartridge. The public downloads exclude games, BIOS files, saves and translation patches.
+3. **Game profiles.** Common profiles for Pokémon Ruby, Sapphire, Emerald, FireRed and LeafGreen are built in. For other games, extract the [profiles ZIP](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6_configs.zip) and copy missing JSON files into `/_gba/configs/`. Keep any profiles you have customized.
+4. **Optional cartridge patches.** Put your own `.patch` files in `/_gba/titles/`. Match the game code and revision exactly. For example, the original Japanese release of Pokémon Ruby uses `AXVJ00.patch`. These patches apply when you boot the cartridge. To create one, see the [desktop tool guide](docs/TOOLS.md#english) or download the tool for [Apple silicon Macs](slot2patch_tool_v2/release/slot2patch工具_mac_arm64.zip?raw=true) or [Windows x64](slot2patch_tool_v2/release/slot2patch工具_windows_x64.zip?raw=true).
+5. **Optional TWiLight Menu++ integration.** Back up the current runner, rename a copy of the new executable to `GBARunner3.nds` and place it in `/_nds/TWiLightMenu/emulators/`. Select a `.gba` file in TWiLight Menu++ to launch it directly. Open the NDS file itself whenever you need the built-in settings.
+
+### How games and saves are loaded
+
+| What you want to play | How to launch it | Where the save goes |
+| --- | --- | --- |
+| A physical cartridge on DS or DS Lite | Insert the cartridge in Slot-2, open the NDS file and press **A** for **Boot cart**. | The Patch core uses the cartridge save and loads a matching patch at runtime if present. |
+| An SD game on DS, DS Lite, DSi or 3DS | Press **B** for **Browse SD** with a cartridge inserted. Otherwise the browser opens automatically. Use the D-pad and **A** to open a `.gba` or `.agb` file. No renaming is required. | The Save core prefers a matching cartridge save if available. Otherwise it uses the SD `.sav` with the same base name as the game. |
+| A game selected in TWiLight Menu++ | Select a `.gba` file. Passing the game path skips the built-in launcher. | The same Save core rules apply. |
+
+> **Want to save only to SD?** Power off and remove the GBA cartridge before launching the game. To back up a supported cartridge, press **Y** on the cartridge menu and **A** to confirm. Wait for **Backup verified**. Backups go in `/_gba/backups/`. Keep the system on and the cartridge inserted while saving or backing up.
+
+### Multiplayer
+
+Select **Local** or **Wi-Fi** in the launcher. The link starts off. In game, press the shortcut for the adapter both players want to use. After both players have saved and left the room, repeat the shortcut to turn the link off. A red border confirms it is off.
+
+| Shortcut | Mode | Where to go in the game |
+| --- | --- | --- |
+| `L + R + X` | Wireless Adapter (RFU), green border | Wireless Club or Union Room in a supported game |
+| `L + R + Y` | Virtual Link Cable, cyan border | Cable Club trade or battle counter |
+| `L + R + SELECT` | Switch between local and online play | Choose the same network mode on both handhelds. When the link is off, this changes the next mode. |
+
+- **Two nearby handhelds.** Choose Local and use the same adapter on both systems. No hotspot, relay or additional board is needed. Ruby and Sapphire use the Virtual Link Cable.
+- **Two handhelds online.** Select Wi-Fi, scan for an open hotspot or enter the SSID, then save. The launcher creates `/_gba/wifi.ini`. Choose the same relay and room on both systems. Run **Test Wi-Fi** before entering the game. [Online setup, troubleshooting and self-hosting](docs/ONLINE.md#online-setup).
+- **DS Lite and Switch.** Use Local with [GBR3 Link Mini v0.6.0](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.6.0). For FireRed and LeafGreen, use the green border and let either side host. For Ruby and Sapphire, use the cyan border and let FireRed or LeafGreen on Switch host. The board detects the mode automatically. [First-time setup](https://github.com/chr5122/GBR3-Link-Mini/blob/v0.6.0/INSTALL.md#english) · [Pairing steps and tested versions](docs/ONLINE.md#ds-lite-and-switch).
+- **Celio.** Use the Virtual Link Cable with [Celio Bridge](celio-bridge/) to join a Celio room. Hardware trades were verified with v1.4. Battles remain experimental. Two GBARunner3 handhelds can connect directly without this bridge.
+
+### Version history
+
+This project uses **v1.0** for [Wokann’s Slot-2 Patch and Save branch](https://github.com/Wokann/GBARunner3) of Gericom’s GBARunner3. [chr5122](https://github.com/chr5122) maintains the community releases below.
+
+| Version | What changed for players | Downloads and records |
+| --- | --- | --- |
+| **v1.1** | Reduced stuttering and audio pops during scene changes, improved music playback, and fixed window rendering and soft resets. | [Single-player builds](releases/v1.1/) · [Fix list](CHANGELOG.md#v11-单机修复) |
+| **v1.2** | Added local Wireless Adapter emulation over the handheld’s Wi-Fi. | [Development records and checksums](docs/archive/V1_2_HISTORY.md) · Included in v1.3 |
+| **v1.3** | Added the Virtual Link Cable for games such as Ruby and Sapphire while retaining wireless play. | [Builds and profiles](releases/v1.3/) |
+| **v1.4** | Added remote trades and battles over a UDP relay, switching back to local play, and [Celio trade tests](celio-bridge/). | [Release](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.4) · [Prototype](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.4-online-prototype) |
+| **v1.5** | Combined the Patch and Save cores in one NDS file. Reduced pauses and audio glitches during cartridge and SD saves. | [Release](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5) |
+| **v1.5.4** | Reduced wireless wait times locally and online, added REL1 local retries and supported ESP32-S3 bridging. | [Release](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.4) · [Link Mini v0.4.0](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.4.0) |
+| **v1.5.5** | Fixed cable pairing and premature timeouts, improved wireless retries and reduced display glitches during cartridge saves. | [Release](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.5) |
+| **v1.5.8** | Enabled Wi-Fi on demand and added channel scanning in both local modes so Switch can host. | [Stable release](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.8) · [Link Mini v0.6.0](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.6.0) |
+| **v1.6** | Added a bilingual launcher, SD browser, cartridge save backups, hotspot scanning and link detection across more game revisions. | [Pre-release](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.6) |
+
+[v1.5 boot and save notes](docs/archive/RELEASE_NOTES_v1.5.md) · [v1.5.8 Wi-Fi and hardware tests](docs/archive/RELEASE_NOTES_v1.5.8.md)
+
+[Change index](docs/CHANGE_INDEX.md) · [Full changelog](CHANGELOG.md) · [Architecture](docs/ARCHITECTURE.md) · [Build instructions](docs/BUILD.md) · [Report an issue](https://github.com/chr5122/GBARunner3-Slot2-Online/issues)
 
 ## 致谢 / Credits
 
 [Gericom / GBARunner3](https://github.com/Gericom/GBARunner3) · [卧看微尘 Wokann / Slot-2](https://github.com/Wokann/GBARunner3) · [PatchToolForGbaR3](https://github.com/Wokann/PatchToolForGbaR3) · [BlocksDS DSWifi / MIT](patch/code/core/arm7/source/Wireless/LICENSE_DSWIFI.txt) · [来源和授权说明 / Notices](NOTICE.md)
 
-[Shinygati / 多版本指纹识别与扫描 · Fingerprint scanner](https://github.com/ColtinDS/GBARunner-3-Celio/commit/b0125966) · [GB-Link / Switch 桥接上游](https://github.com/GB-Link/GB-Link-Switch-LDN)
+[Shinygati / 多版本指纹识别与扫描 · Fingerprint scanner](https://github.com/ColtinDS/GBARunner-3-Celio/commit/b0125966) · [GB-Link / Switch 桥接上游 · Switch bridge](https://github.com/GB-Link/GB-Link-Switch-LDN)
 
 感谢 Coltin 使用 GBA 和 GB-Link 协助跨平台交换实测。感谢所有参与测试和反馈问题的玩家。
 

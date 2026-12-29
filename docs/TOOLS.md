@@ -1,6 +1,6 @@
 # 电脑端 slot2patch 工具
 
-[返回首页](../README.md) · [patch 模式](PATCH.md) · [作者审阅](REVIEW.md)
+[返回首页](../README.md) · [patch 模式](PATCH.md) · [作者审阅](REVIEW.md) · [English](#english)
 
 这是生成专用 `.patch` 的电脑工具，不是 NDSL 上运行的 `.nds`，也不是完整游戏 ROM。差分格式和 PatchToolForGbaR3 来自 Wokann（卧看微尘），这里增加界面、打包、返回地址风险扫描和可选修复。
 
@@ -28,3 +28,26 @@ PR #5 默认生成的补丁 ZIP **不再附带 `_gba/configs/`**，只有显式�
 现有 Windows 包的构建冒烟记录见原工具说明。本轮没有重新下载校验两个二进制 ZIP，也没有对自动修复器做完整独立代码审计或新增实机回归，不据此扩充原验证结论。
 
 风险分级是候选提示，可能误报、漏报；可选修复也仅覆盖工具能处理的部分模式。优先使用汉化作者已验证的成品，修改代码后应另行回归。生成／还原检查通过与实机兼容是两回事。
+
+## English
+
+The **slot2patch** desktop tool creates a `.patch` file for the Slot-2 cartridge launcher. Run the tool on your computer. The handheld runs GBARunner3 and loads the patch from `/_gba/titles/`. The patch contains the differences between game versions. You still need the matching cartridge.
+
+Wokann developed the patch format and PatchToolForGbaR3. This version adds a graphical interface, packaging, a scan for possible return-address problems and optional fixes.
+
+### Downloads and setup
+
+- [Apple silicon Mac](../slot2patch_tool_v2/release/slot2patch工具_mac_arm64.zip?raw=true) · [Windows x64](../slot2patch_tool_v2/release/slot2patch工具_windows_x64.zip?raw=true) · [Checksums](../slot2patch_tool_v2/SHA256SUMS.txt)
+- [Walkthrough and screenshots](../slot2patch_tool_v2/README.md) · [Source](../slot2patch_tool_v2/src/) · [Instructions and limitations in Chinese](../slot2patch_tool_v2/src/使用说明.md)
+
+The repository contains the existing desktop packages from [PR #5](https://github.com/chr5122/GBARunner3-Slot2-Online/pull/5), which superseded [PR #4](https://github.com/chr5122/GBARunner3-Slot2-Online/pull/4). For the handheld executable, use the [GBARunner3 downloads](../README.md#english).
+
+### Game profiles
+
+Patch ZIPs omit `_gba/configs/` by default. To add profiles when building a ZIP, pass `--configs DIR`. The desktop tool’s 301 bundled profiles do not establish compatibility with every translation. Keep any profiles you have tested. The [optional v1.6 handheld profile pack](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6_configs.zip) contains 307 profiles.
+
+### Verification and limits
+
+The PR comparison found that all 301 profiles matched. The newer package removed three Python bytecode files and added a Windows package and build workflow. Python syntax checks and both backends’ help and missing-argument tests passed.
+
+The original tool documentation records a Windows smoke test. The v1.6 documentation update did not retest either desktop binary, independently audit the automatic repair code or add hardware tests. The scanner can flag harmless code or miss a problem. Use a patch tested by its author when available and retest any automatic changes on hardware. A successful patch round trip verifies file reconstruction only.

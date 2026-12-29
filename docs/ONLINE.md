@@ -1,6 +1,6 @@
 # 本地与公网联机 / Multiplayer
 
-[返回首页](../README.md) · [中继脚本](../relay/gbr3_relay.py) · [配置模板](../wifi.ini.example) · [Celio 桥接](../celio-bridge/)
+[返回首页](../README.md) · [中继脚本](../relay/gbr3_relay.py) · [配置模板](../wifi.ini.example) · [Celio 桥接](../celio-bridge/) · [English](#english)
 
 ## Switch
 
@@ -72,8 +72,97 @@ v1.6 的本地和模拟公网测试覆盖了进房及虚拟连接线单包丢失
 
 ## English
 
-Wi-Fi starts off. Press L + R + X (Wireless Adapter) or L + R + Y (Virtual Link Cable) to start and repeat after leaving to turn it off. L + R + Select switches local and online modes. [Link Mini v0.6.0](https://github.com/chr5122/GBR3-Link-Mini/tree/v0.6.0) detects the host automatically. The three Switch trade setups were tested on hardware with the v1.5.7 handheld test build.
+[Home](../README.md#english) · [Two handhelds](#two-handhelds) · [Online setup](#online-setup) · [Troubleshooting](#troubleshooting) · [Run your own relay](#run-your-own-relay) · [Celio Bridge](../celio-bridge/)
 
-For nearby play, choose the same adapter on both systems and use the corresponding in-game counter. For online play, launch v1.6 directly, press X, choose Wi-Fi and scan for an open hotspot. Save the SSID, choose a room and run the network test. A successful test confirms relay reachability only. For a custom relay, copy [wifi.ini.example](../wifi.ini.example) to `/_gba/wifi.ini`. Enter each console’s own 2.4 GHz hotspot name and the same numeric relay IPv4 address, UDP port and room number. Use an isolated temporary open hotspot for testing. Set `online=0` to start locally.
+### DS Lite and Switch
 
-From the repository root, run `python3 relay/gbr3_relay.py --port 37373` on a reachable host. Allow inbound UDP on the selected port. Magenta indicates scanning, orange association, yellow DHCP/ARP, white relay handshake, and green or cyan adapter readiness. See [Celio](../celio-bridge/) for connecting to a Celio room.
+Follow the [first-time installation guide](https://github.com/chr5122/GBR3-Link-Mini/blob/v0.6.0/INSTALL.md#english) for [GBR3 Link Mini v0.6.0](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.6.0). Once configured, the board only needs USB power. Select **Local** on the DS Lite and start **FireRed or LeafGreen** on Switch. Keep just one two-player trade room open nearby. The board detects the mode automatically. Leave the BOOT button alone during normal pairing.
+
+| Game on DS Lite | Who hosts? | What to do on DS Lite |
+| --- | --- | --- |
+| FireRed or LeafGreen | DS Lite | Press `L + R + X` for the green border. Lead a group at the Wireless Club and have Switch join. |
+| FireRed or LeafGreen | Switch | Press `L + R + X` for the green border. Join the Switch player’s group at the Wireless Club. |
+| Ruby or Sapphire | Switch | Press `L + R + Y` for the cyan border. Use the Cable Club counter, enter the room and sit at the trade table. |
+
+All three setups completed trades on hardware with **GBARunner3 v1.5.7 test build and Link Mini v0.6.0**. Switch trades still need a fresh test with v1.6. Switch battles have not been verified on hardware. Back up both saves, check both parties after trading, let both games finish saving and leave the room before disabling the link.
+
+If you cannot find the room, check that the handheld is set to **Local**. If you have a serial monitor connected, these messages show what the board detected.
+
+| Serial message | Meaning |
+| --- | --- |
+| `NATIVE_AUTO idle` | Waiting for a room |
+| `auto->fwd` | DS Lite is hosting |
+| `auto->rev` | Switch is hosting |
+| `rev->cable` | The board detected Virtual Link Cable mode |
+
+### Two handhelds
+
+Back up both saves and check that the games, languages and revisions support the activity you want. Use the same GBARunner3 version and adapter on both systems. If Ruby or Sapphire on v1.5.4 cannot find the other player or disconnects on confirmation, upgrade both systems to [stable v1.5.8](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.8) and pair again with `L + R + Y`.
+
+| Shortcut | What it does | What to look for |
+| --- | --- | --- |
+| `L + R + X` | Emulates the GBA Wireless Adapter | Green border. Use the Wireless Club or Union Room. |
+| `L + R + Y` | Emulates the GBA Link Cable | Cyan border. Use the Cable Club counter. Ruby and Sapphire require this mode. |
+| `L + R + SELECT` | Switches between Local and Wi-Fi | With the link active, the network changes immediately. With it off, this selects the network for next time. |
+
+The link starts off. Press the desired shortcut once before approaching the counter. For **Local**, the handhelds communicate directly over Wi-Fi without a hotspot or relay. For **Wi-Fi**, wait until both handhelds reach the same UDP relay before creating or joining an in-game group. Once both players have saved and left the room, press the same adapter shortcut again. A red border means the link is off.
+
+### Online setup
+
+1. Open `GBARunner3_v1.6.nds` directly. Press SELECT for English, then tap the lower screen or press X and choose **Wi-Fi**. The online controls are greyed out in **Local** mode.
+2. Choose **Find Wi-Fi** or enter the hotspot name under **SSID**. Each player can use a different open 2.4 GHz hotspot. Use an isolated temporary guest network and turn it off after playing. Save the network to create `/_gba/wifi.ini`. The launcher selects the community relay by default.
+3. Tap **Test Wi-Fi** or press R while the settings panel is active. The test checks network discovery, association, IP assignment, the gateway and the relay. **A successful test means the relay responded.** Your partner still has to connect and join you in the game.
+4. Agree on a room number with your partner. Choose **Edit room**, enter the number and press START to save. When using the community relay, tap the **Lobby** QR code to enlarge it and scan it with your phone.
+5. Launch the game and press the same adapter shortcut on both systems. Enter the corresponding counter and have one player create a group and the other join.
+
+#### Manual configuration
+
+For a custom relay, copy [wifi.ini.example](../wifi.ini.example) to `/_gba/wifi.ini`. Replace the example hotspot name and relay address before starting the game.
+
+```ini
+online=1
+ssid=YourHotspotName
+server=YOUR_RELAY_IP
+port=37373
+room=1234
+```
+
+| Setting | What to enter |
+| --- | --- |
+| `online` | `1` preselects Wi-Fi and `0` preselects Local. In game the link starts only when you press the X or Y shortcut. |
+| `ssid` | Your own 2.4 GHz hotspot name, up to 32 bytes. There is no password field. |
+| `server` | The relay’s numeric IPv4 address. Use the same address on both systems. |
+| `port` | The same UDP port on both systems, from 1 to 65535. The default is `37373`. |
+| `room` | The same room number on both systems, from 1 to 999999. Pick your own number to avoid other groups using the example room. |
+
+v1.6 accepts spaces around `=` and files up to 8,191 bytes. Put comments on separate lines starting with `#` or `;`. For v1.5.8 and earlier, keep the key settings in the first 255 bytes. Keep your personal `wifi.ini` out of public repositories and issue reports.
+
+### Troubleshooting
+
+| Border or test stage | What to check |
+| --- | --- |
+| Magenta · Find network | Confirm the SSID and the 2.4 GHz band. |
+| Orange · Join network | Check that the temporary hotspot is open and accepting clients. |
+| Yellow · Get IP or Gateway | Check DHCP address assignment and gateway reachability (ARP). |
+| White · Relay RTT | Confirm the numeric relay IP, UDP port, server status and inbound firewall rule. |
+| Green or cyan | The adapter is ready. Check that both players chose the same mode, room and in-game counter, then create or join a group. |
+
+### Run your own relay
+
+Use Python 3 on a host both players can reach. Allow inbound UDP on the selected port. From the repository root, run
+
+```sh
+python3 relay/gbr3_relay.py --host 0.0.0.0 --port 37373
+```
+
+If you downloaded just [gbr3_relay.py](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/gbr3_relay.py), open its directory and run `python3 gbr3_relay.py --port 37373`. Add `-v` for temporary diagnostics. Remove network addresses and room numbers before sharing logs.
+
+The standalone relay applies its rate limits and answers v1.6 network tests without creating a room. Upgrade older relays separately to get this behavior. The web lobby requires a separate deployment. RS4 aggregation is currently a server feature. **Use two players with the v1.6 handheld build.**
+
+### Test coverage and bug reports
+
+With v1.6, dual melonDS tests covered room entry and synchronization after a dropped Virtual Link Cable packet, both locally and over a simulated relay. Wireless tests reached the Union Room. Trainer Card interaction and complete trades still need verification. See the [v1.6 test notes](../RELEASE_NOTES.md#english).
+
+Earlier hardware tests covered a DS Lite and 3DS trading over the internet with [v1.4](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.4), and [Celio Bridge](../celio-bridge/README.md) trades using `L + R + Y`. The [v1.5 tests](archive/RELEASE_NOTES_v1.5.md) focused on launching both cores and saving on DS Lite.
+
+When [reporting a problem](https://github.com/chr5122/GBARunner3-Slot2-Online/issues), include both handheld models, software versions, game languages and revisions, network and adapter modes, who hosted, the order of events and the last working screen on each system.

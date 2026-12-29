@@ -1,6 +1,6 @@
 # GBARunner3 文档导航
 
-[返回首页](../README.md) · [v1.6 预发布说明](../RELEASE_NOTES.md) · [版本下载](../releases/README.md)
+[返回首页](../README.md) · [v1.6 预发布说明](../RELEASE_NOTES.md) · [版本下载](../releases/README.md) · [English](#english)
 
 ## 使用与排查
 
@@ -24,3 +24,28 @@
 以下文档保留当时的版本和测试结论。早期的「当前」「测试中」均指记录撰写时的状态。
 
 [单机 Patch](PATCH.md) · [单机 Save](SAVE.md) · [D2 记录](HISTORY_D2_README.md) · [早期发布准备](RELEASE_PREPARATION.md) · [v1.2 无线阶段](archive/V1_2_HISTORY.md) · [旧版校验值](archive/VERSIONS.md) · [早期实验和验证](archive/early-review/)
+
+## English
+
+[Home](../README.md#english) · [v1.6 release notes](../RELEASE_NOTES.md#english) · [Version history and downloads](../README.md#version-history)
+
+### Playing and troubleshooting
+
+| Question | Where to look |
+| --- | --- |
+| Should I open the NDS file or a GBA game? Where will it save? | [Launch options and save locations](../README.md#how-games-and-saves-are-loaded) |
+| How do I make a cartridge translation patch? | [Desktop tools](TOOLS.md#english) · [Screenshots](../slot2patch_tool_v2/) |
+| How do I play nearby or online, or host my own relay? | [Multiplayer guide](ONLINE.md#english) · [Configuration template](../wifi.ini.example) |
+| How do I trade between a DS Lite and Switch? | [Link Mini setup and pairing](ONLINE.md#ds-lite-and-switch) |
+| How do I join a Celio room? | [Celio Bridge](../celio-bridge/) |
+| Which version introduced a feature or fix? | [Version history](../README.md#version-history) · [Change index](CHANGE_INDEX.md) · [Full changelog](../CHANGELOG.md) |
+
+### Development and archives
+
+Most of the technical references and older reports below are in Chinese. The test results in each report apply to the version named there.
+
+- [Architecture](ARCHITECTURE.md) and [build instructions](BUILD.md) cover the single-file v1.6 build, followed by the older v1.3 workflow.
+- [Repository layout and release process](FILE_ORGANIZATION.md) explains which source files, tools and historical records to preserve.
+- [Contributor review](REVIEW.md) · [Upstream pull requests](UPSTREAM_PRS.md) · [Source and license notices](../NOTICE.md)
+- [Patch core](PATCH.md) · [Save core](SAVE.md) · [D2 notes](HISTORY_D2_README.md) · [Early release preparation](RELEASE_PREPARATION.md)
+- [v1.2 wireless development](archive/V1_2_HISTORY.md) · [Earlier checksums](archive/VERSIONS.md) · [Early experiments](archive/early-review/)

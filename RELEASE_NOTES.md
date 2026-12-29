@@ -1,6 +1,6 @@
 # GBARunner3 v1.6 · 双语启动菜单与 Wi-Fi 设置 / Launcher and Wi-Fi setup
 
-**[下载主程序 / Download NDS](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6.nds)** · [307 份游戏配置 / Game profiles](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6_configs.zip) · [SHA-256](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/SHA256SUMS.txt) · [稳定版 / Stable v1.5.8](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.8)
+**[下载主程序 / Download NDS](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6.nds)** · [307 份游戏配置 / Game profiles](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6_configs.zip) · [SHA-256](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/SHA256SUMS.txt) · [稳定版 / Stable v1.5.8](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.8) · [English](https://github.com/chr5122/GBARunner3-Slot2-Online/blob/main/RELEASE_NOTES.md#english)
 
 ## 中文
 
@@ -22,9 +22,11 @@
 
 **兼容性与验证**　虚拟连接线的指纹识别覆盖三代宝可梦 47 个零售版本，无线扫描覆盖其中 21 个。尚未逐版实测。双机模拟已验证进房、连接线单包丢失后的同步及部分 v1.5.8 混连场景。无线测试进入了联盟房间，未确认训练家卡互动。完整交换、实卡写入、真实公网和 Link Mini 仍待本版复测。独立中继已支持不占房的网络自检。v1.6 掌机端仍按双人联机使用。
 
+[使用指南](https://github.com/chr5122/GBARunner3-Slot2-Online/blob/main/README.md) · [联机与中继](https://github.com/chr5122/GBARunner3-Slot2-Online/blob/main/docs/ONLINE.md)
+
 ## English
 
-**Pre-release. Back up your saves first.** Upgrading from v1.5.8 only requires the NDS file. Keep your existing settings, patches and saves. To roll back, launch the previous build.
+**v1.6 is a pre-release. Back up your saves first.** Upgrading from v1.5.8? Replace only the [NDS file](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6.nds). Keep your profiles, patches, saves and previous executable. To roll back, launch the previous build.
 
 <p align="center">
   <a href="docs/screenshots/v1.6/cart-en.png"><img src="docs/screenshots/v1.6/cart-en.png" width="256" height="384" alt="Slot-2 launcher and local play settings"></a>
@@ -34,12 +36,19 @@
 
 <p align="center"><em>Slot-2 launcher · SD browser and Wi-Fi · Room keypad · melonDS</em></p>
 
-- Supply your own 16 KiB GBA BIOS at `/_gba/bios.bin`. Merge missing profiles from the optional ZIP into `/_gba/configs/`. No games, BIOS, saves or translation patches are included.
-- Launch the NDS file directly. Press SELECT for English. With a cartridge inserted, press A to play it, B to browse SD games or Y for backup options on supported cartridges. With no cartridge the browser opens automatically. An SD game can still write to a matching cartridge. Power off and remove it first to use only the SD save.
-- Touch the lower screen or press X to choose a display, select local play or set up Wi-Fi. Online settings include hotspot scanning, a connection test and a room selector. In game use L + R + X for Wireless Adapter or L + R + Y for Virtual Link Cable.
-- The scanner targets 47 retail Gen III revisions for cable play and 21 for wireless. Individual hardware tests are pending. Dual melonDS tests covered room entry, cable recovery from a dropped packet and selected v1.5.8 pairings. Wireless tests reached the Union Room. Trainer Card interaction, complete trades, cartridge writes, internet play and Link Mini still need verification on this build.
+1. **Install.** Copy the NDS file to your storage card. Supply your own 16 KiB GBA BIOS at `/_gba/bios.bin`. For other game profiles, extract the [optional ZIP](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6_configs.zip) and merge its `_gba` folder into the root of the card. Copy only missing files. The public downloads exclude games, BIOS files, saves and translation patches.
+2. **Choose a game.** Open `GBARunner3_v1.6.nds` directly and press SELECT to switch between Chinese and English. With a cartridge inserted, press A to play it, B to browse SD games or Y for backup options on supported cartridges. Without a cartridge, the SD browser opens automatically. TWiLight Menu++ can still pass a game path directly.
+3. **Set up multiplayer.** Tap the lower screen or press X to choose a display and network mode. Local play needs no hotspot. In Wi-Fi mode you can scan for networks, edit the SSID, choose a room, run a network test and scan the QR code to open the community lobby. In game, press `L + R + X` for the Wireless Adapter or `L + R + Y` for the Virtual Link Cable.
 
-[使用指南 / Setup](https://github.com/chr5122/GBARunner3-Slot2-Online/blob/v1.6/README.md) · [联机与中继 / Multiplayer](https://github.com/chr5122/GBARunner3-Slot2-Online/blob/v1.6/docs/ONLINE.md)
+**Where saves go.** An SD game can still read and write the save on a matching physical cartridge. To use only the SD save, turn the console off and remove the cartridge before starting. Keep the system powered on and the cartridge inserted during saves and backups.
+
+**Compatibility and testing**
+
+- The Virtual Link Cable scanner targets 47 retail versions of the five Generation III Pokémon games. The Wireless Adapter scanner covers 21 of those versions. Hardware testing across all revisions is still pending.
+- Dual melonDS tests covered room entry, recovery from a dropped cable packet and selected pairings with v1.5.8. Wireless tests reached the Union Room. We have yet to confirm Trainer Card interaction, complete trades, cartridge writes, internet play and Link Mini trades on this build.
+- The updated standalone relay responds to network tests without occupying a room. The v1.6 handheld build supports two players.
+
+[English setup guide](https://github.com/chr5122/GBARunner3-Slot2-Online/blob/main/README.md#english) · [Multiplayer and relay setup](https://github.com/chr5122/GBARunner3-Slot2-Online/blob/main/docs/ONLINE.md#english)
 
 ### 致谢 / Credits
 
