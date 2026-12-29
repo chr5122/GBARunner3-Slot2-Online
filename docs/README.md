@@ -7,7 +7,7 @@
 | 要解决的问题 | 入口 |
 | --- | --- |
 | 应当点 `.nds` 还是 `.gba`？会写到哪份存档？ | [启动方式与存档位置](../README.md#选择启动方式) |
-| 怎么给实体卡带制作汉化补丁？ | [工具下载与说明](TOOLS.md) · [操作截图](../slot2patch_tool_v2/) |
+| 怎么给实体卡带制作汉化补丁？ | [工具下载与说明](TOOLS.md) · [操作截图](../slot2patch_tool_v3/) |
 | 如何本地联机、设置热点或自建中继？ | [联机指南](ONLINE.md) · [配置模板](../wifi.ini.example) |
 | 如何用 NDSL 和 Switch 交换？ | [ESP32-S3 与本地无线](ONLINE.md#switch) |
 | 怎样加入 Celio 房间？ | [Celio Bridge 0.2.0](../celio-bridge/) |
@@ -34,7 +34,7 @@
 | Question | Where to look |
 | --- | --- |
 | Should I open the NDS file or a GBA game? Where will it save? | [Launch options and save locations](../README.md#how-games-and-saves-are-loaded) |
-| How do I make a cartridge translation patch? | [Desktop tools](TOOLS.md#english) · [Screenshots](../slot2patch_tool_v2/) |
+| How do I make a cartridge translation patch? | [Desktop tools](TOOLS.md#english) · [Screenshots](../slot2patch_tool_v3/) |
 | How do I play nearby or online, or host my own relay? | [Multiplayer guide](ONLINE.md#english) · [Configuration template](../wifi.ini.example) |
 | How do I trade between a DS Lite and Switch? | [Link Mini setup and pairing](ONLINE.md#ds-lite-and-switch) |
 | How do I join a Celio room? | [Celio Bridge](../celio-bridge/) |

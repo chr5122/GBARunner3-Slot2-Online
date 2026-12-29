@@ -7,7 +7,7 @@
 | [patch/](../patch/) · [save/](../save/) | 两个内核的源码、配置和构建文件。统一启动器位于 [patch/code/bootstrap](../patch/code/bootstrap/) |
 | [relay/](../relay/) · [wifi.ini.example](../wifi.ini.example) | 原生公网 UDP 中继及可公开的配置模板 |
 | [celio-bridge/](../celio-bridge/) | 独立的 Celio 桥接程序、依赖锁文件及测试 |
-| [slot2patch_tool_v2/](../slot2patch_tool_v2/) | 桌面补丁制作工具、分发包和按游戏代码区分的配置 |
+| [slot2patch_tool_v3/](../slot2patch_tool_v3/) | 桌面补丁制作工具、分发包和按游戏代码区分的配置 |
 | [.github/workflows/](../.github/workflows/) | Windows 补丁工具构建与冒烟测试 |
 | [releases/](../releases/) | 旧版下载和校验值，新版附件放在 GitHub Releases |
 | [docs/](README.md) · [archive/](archive/) | 当前指南和历次验证材料 |

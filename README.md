@@ -30,7 +30,7 @@
 2. 自备的卡带补丁放到 `/_gba/titles/`，文件名按游戏代码和修订号对应，例如日版红宝石初版用 `AXVJ00.patch`。公开下载不含汉化补丁、游戏、存档或 BIOS。
 3. **TWiLight Menu++** 用户先备份原运行器，再将下载的文件改名为 `GBARunner3.nds`，放到 `/_nds/TWiLightMenu/emulators/`。从菜单选择已经准备好的 `.gba`。
 
-制作卡带补丁请看 [桌面工具说明](docs/TOOLS.md) · [macOS Apple 芯片](slot2patch_tool_v2/release/slot2patch工具_mac_arm64.zip?raw=true) · [Windows x64](slot2patch_tool_v2/release/slot2patch工具_windows_x64.zip?raw=true)
+制作卡带补丁请看 [桌面工具说明](docs/TOOLS.md) · [macOS Apple 芯片](slot2patch_tool_v3/release/slot2patch工具_mac_arm64.zip?raw=true) · [Windows x64](slot2patch_tool_v3/release/slot2patch工具_windows_x64.zip?raw=true)
 
 ## 联机
 
@@ -86,7 +86,7 @@
 1. **Back up your saves.** If you already use v1.5.8, replace just the `.nds` file. Keep your settings, patches and saves. Keep the old executable too if you want to switch back.
 2. **For a new installation**, copy the NDS file to your storage card. Create `/_gba/` at the root and put your own 16 KiB GBA BIOS at `/_gba/bios.bin`. You need it even when playing a cartridge. The public downloads exclude games, BIOS files, saves and translation patches.
 3. **Game profiles.** Common profiles for Pokémon Ruby, Sapphire, Emerald, FireRed and LeafGreen are built in. For other games, extract the [profiles ZIP](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6_configs.zip) and copy missing JSON files into `/_gba/configs/`. Keep any profiles you have customized.
-4. **Optional cartridge patches.** Put your own `.patch` files in `/_gba/titles/`. Match the game code and revision exactly. For example, the original Japanese release of Pokémon Ruby uses `AXVJ00.patch`. These patches apply when you boot the cartridge. To create one, see the [desktop tool guide](docs/TOOLS.md#english) or download the tool for [Apple silicon Macs](slot2patch_tool_v2/release/slot2patch工具_mac_arm64.zip?raw=true) or [Windows x64](slot2patch_tool_v2/release/slot2patch工具_windows_x64.zip?raw=true).
+4. **Optional cartridge patches.** Put your own `.patch` files in `/_gba/titles/`. Match the game code and revision exactly. For example, the original Japanese release of Pokémon Ruby uses `AXVJ00.patch`. These patches apply when you boot the cartridge. To create one, see the [desktop tool guide](docs/TOOLS.md#english) or download the tool for [Apple silicon Macs](slot2patch_tool_v3/release/slot2patch工具_mac_arm64.zip?raw=true) or [Windows x64](slot2patch_tool_v3/release/slot2patch工具_windows_x64.zip?raw=true).
 5. **Optional TWiLight Menu++ integration.** Back up the current runner, rename a copy of the new executable to `GBARunner3.nds` and place it in `/_nds/TWiLightMenu/emulators/`. Select a `.gba` file in TWiLight Menu++ to launch it directly. Open the NDS file itself whenever you need the built-in settings.
 
 ### How games and saves are loaded

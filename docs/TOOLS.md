@@ -8,12 +8,12 @@
 
 采用已合入 main 的 PR #5。旧 PR #4 已关闭，由 #5 替代；原提交及旧包仍可通过历史记录查找。
 
-- [工具说明与截图](../slot2patch_tool_v2/README.md)
-- [源代码](../slot2patch_tool_v2/src/)
-- [Mac Apple 芯片工具 ZIP](../slot2patch_tool_v2/release/slot2patch工具_mac_arm64.zip)
-- [Windows x64 工具 ZIP](../slot2patch_tool_v2/release/slot2patch工具_windows_x64.zip)
-- [两个 ZIP 的校验值](../slot2patch_tool_v2/SHA256SUMS.txt)
-- [操作与已知限制](../slot2patch_tool_v2/src/使用说明.md)
+- [工具说明与截图](../slot2patch_tool_v3/README.md)
+- [源代码](../slot2patch_tool_v3/src/)
+- [Mac Apple 芯片工具 ZIP](../slot2patch_tool_v3/release/slot2patch工具_mac_arm64.zip)
+- [Windows x64 工具 ZIP](../slot2patch_tool_v3/release/slot2patch工具_windows_x64.zip)
+- [两个 ZIP 的校验值](../slot2patch_tool_v3/SHA256SUMS.txt)
+- [操作与已知限制](../slot2patch_tool_v3/src/使用说明.md)
 
 这是仓库中已有的工具包，本轮未重新打包，也没有建立正式 Release。下载单个 ZIP 时使用 GitHub 文件页的下载按钮；它们不是缺失的 GBR3 NDS 下载入口。
 
@@ -37,8 +37,8 @@ Wokann developed the patch format and PatchToolForGbaR3. This version adds a gra
 
 ### Downloads and setup
 
-- [Apple silicon Mac](../slot2patch_tool_v2/release/slot2patch工具_mac_arm64.zip?raw=true) · [Windows x64](../slot2patch_tool_v2/release/slot2patch工具_windows_x64.zip?raw=true) · [Checksums](../slot2patch_tool_v2/SHA256SUMS.txt)
-- [Walkthrough and screenshots](../slot2patch_tool_v2/README.md) · [Source](../slot2patch_tool_v2/src/) · [Instructions and limitations in Chinese](../slot2patch_tool_v2/src/使用说明.md)
+- [Apple silicon Mac](../slot2patch_tool_v3/release/slot2patch工具_mac_arm64.zip?raw=true) · [Windows x64](../slot2patch_tool_v3/release/slot2patch工具_windows_x64.zip?raw=true) · [Checksums](../slot2patch_tool_v3/SHA256SUMS.txt)
+- [Walkthrough and screenshots](../slot2patch_tool_v3/README.md) · [Source](../slot2patch_tool_v3/src/) · [Instructions and limitations in Chinese](../slot2patch_tool_v3/src/使用说明.md)
 
 The repository contains the existing desktop packages from [PR #5](https://github.com/chr5122/GBARunner3-Slot2-Online/pull/5), which superseded [PR #4](https://github.com/chr5122/GBARunner3-Slot2-Online/pull/4). For the handheld executable, use the [GBARunner3 downloads](../README.md#english).
 
