@@ -6,6 +6,14 @@
 
 **v1.6 新增中英文启动菜单。** 直接打开 `.nds` 即可选游戏、备份支持的卡带存档，或在下屏设置显示屏和联机方式。按 SELECT 切换语言，按 X 进入设置。[查看本版改动与测试范围](RELEASE_NOTES.md)
 
+<p align="center">
+  <a href="docs/screenshots/v1.6/cart-zh.png"><img src="docs/screenshots/v1.6/cart-zh.png" width="256" height="384" alt="卡带启动菜单和面对面设置"></a>
+  <a href="docs/screenshots/v1.6/browser-zh.png"><img src="docs/screenshots/v1.6/browser-zh.png" width="256" height="384" alt="SD 游戏列表、Wi-Fi 设置和联机大厅二维码"></a>
+  <a href="docs/screenshots/v1.6/room-zh.png"><img src="docs/screenshots/v1.6/room-zh.png" width="256" height="384" alt="修改默认联机房间号"></a>
+</p>
+
+<p align="center"><em>卡带启动 · SD 选游戏与 Wi-Fi 设置 · 修改房间号 · melonDS</em></p>
+
 ## 选择启动方式
 
 | 你想做什么 | 如何启动 | 游戏和存档从哪里读取 |
@@ -60,6 +68,14 @@
 [chr5122](https://github.com/chr5122) develops and maintains this community fork of Gericom’s GBARunner3 with Wokann’s Slot-2 work. **[Download v1.6 pre-release](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6.nds)** or [stay on stable v1.5.8](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.8).
 
 Back up your saves and supply your own 16 KiB GBA BIOS at `/_gba/bios.bin`. Copy missing [profiles](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6_configs.zip) to `/_gba/configs/`. Games and translation patches are not included. Launch the NDS file and press SELECT for English.
+
+<p align="center">
+  <a href="docs/screenshots/v1.6/cart-en.png"><img src="docs/screenshots/v1.6/cart-en.png" width="256" height="384" alt="Slot-2 launcher and local play settings"></a>
+  <a href="docs/screenshots/v1.6/browser-en.png"><img src="docs/screenshots/v1.6/browser-en.png" width="256" height="384" alt="SD game browser, Wi-Fi settings and lobby QR code"></a>
+  <a href="docs/screenshots/v1.6/room-en.png"><img src="docs/screenshots/v1.6/room-en.png" width="256" height="384" alt="Default room number keypad"></a>
+</p>
+
+<p align="center"><em>Slot-2 launcher · SD browser and Wi-Fi · Room keypad · melonDS</em></p>
 
 - **Retail cartridge on DS / DS Lite** — Press A to start or Y for supported cartridge backup options. Optional cartridge patches go in `/_gba/titles/`.
 - **SD game** — Press B with a cartridge inserted. Without a cartridge the file browser opens automatically. TWiLight Menu++ can still pass a game path directly. The Save core prefers a matching cartridge save. Power off and remove the cartridge first if you want to use only the SD save.

@@ -2,7 +2,7 @@
   "date": "2026-12-29",
   "scope": "SHA-256 of the listed navigation documents. Paths are relative to the repository root.",
   "sha256": {
-    "README.md": "ba678bd8e94e608498c1d77dbd3539367ba5711c036b352759ac58770b7bf4b9",
+    "README.md": "234a2c4eb23fbe2779f05e14f80ee880c872b445839864fbae72200bd6a51f2d",
     "docs/ARCHITECTURE.md": "5c6cb196117097e28d7a1c6bdaea905ba3a1daa51b68900661e3b7ba3218583a",
     "docs/BUILD.md": "b5ae4bbdb14c2b30075efbe43e19068a2072aefc8319b53320ad34e5640dddaa",
     "docs/CHANGE_INDEX.md": "bb91013179b36a165a20959ac33ff0a44eb8093b3222242ea91c645b5efe51fc",
@@ -28,7 +28,7 @@
     "docs/ONLINE.md": "fc12a67c0f6e295fda00445f1bc89e83030002735b89c7ee6ff8f125eb372540",
     "releases/README.md": "7476051e6263bdc930e4e3d28bbf456c8c31c88b7fc4d4f09b63c93f6a10433c",
     "CHANGELOG.md": "c9cb6b2f8369846c241c8361748c13ad41671ecee6358a748bb656cdafb87572",
-    "RELEASE_NOTES.md": "ccc4a7b59cc3e09d44672bd1baa731d36a50019d1d568788705cb217156e60c4",
+    "RELEASE_NOTES.md": "a97bc18b210cc505c2ef58691acc5414c3bf32df3417482b1ba90c4d7075e8bc",
     "NOTICE.md": "37ff85fe924a2341b9daf21bc68806a11662bbd3e579a1f3e39925e433fe34ad",
     "celio-bridge/README.md": "a8cf163cfa46ef948c699fefbb3392fe7f0a0d00bc9d92293ba340471906c94b",
     "slot2patch_tool_v2/README.md": "73a565c381971a47f45ac9e73720744974fc209f6bebf8a3666181391ae94ae0",

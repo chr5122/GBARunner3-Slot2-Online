@@ -6,6 +6,14 @@
 
 **预发布版，先备份存档。** 从 v1.5.8 升级可只换 `.nds`。保留原有配置、补丁和存档。需要回退时重新打开旧程序。
 
+<p align="center">
+  <a href="docs/screenshots/v1.6/cart-zh.png"><img src="docs/screenshots/v1.6/cart-zh.png" width="256" height="384" alt="卡带启动菜单和面对面设置"></a>
+  <a href="docs/screenshots/v1.6/browser-zh.png"><img src="docs/screenshots/v1.6/browser-zh.png" width="256" height="384" alt="SD 游戏列表、Wi-Fi 设置和联机大厅二维码"></a>
+  <a href="docs/screenshots/v1.6/room-zh.png"><img src="docs/screenshots/v1.6/room-zh.png" width="256" height="384" alt="修改默认联机房间号"></a>
+</p>
+
+<p align="center"><em>卡带启动 · SD 选游戏与 Wi-Fi 设置 · 修改房间号 · melonDS</em></p>
+
 1. 首次使用请自备 16 KiB 的 GBA BIOS，放在 `/_gba/bios.bin`。如需其他游戏配置，将配置包中的 `_gba` 合并到存储卡根目录。仅补齐缺少的文件。公开附件不含游戏、BIOS、存档或汉化补丁。
 2. 直接打开 `GBARunner3_v1.6.nds`。有卡带时按 A 启动卡带，按 B 选 SD 游戏，按 Y 查看支持的存档备份选项。无卡时直接选游戏。按 SELECT 切换中英文。TWiLight Menu++ 仍支持直接传入游戏路径。
 3. 点下屏或按 X 设置显示屏和联机方式。选择 Wi-Fi 后可搜索热点、修改 SSID、设置房号、网络自检及扫码进入公益大厅。面对面联机无需热点。进游戏按 L + R + X 启用无线适配器，或 L + R + Y 启用虚拟连接线。
@@ -17,6 +25,14 @@
 ## English
 
 **Pre-release. Back up your saves first.** Upgrading from v1.5.8 only requires the NDS file. Keep your existing settings, patches and saves. To roll back, launch the previous build.
+
+<p align="center">
+  <a href="docs/screenshots/v1.6/cart-en.png"><img src="docs/screenshots/v1.6/cart-en.png" width="256" height="384" alt="Slot-2 launcher and local play settings"></a>
+  <a href="docs/screenshots/v1.6/browser-en.png"><img src="docs/screenshots/v1.6/browser-en.png" width="256" height="384" alt="SD game browser, Wi-Fi settings and lobby QR code"></a>
+  <a href="docs/screenshots/v1.6/room-en.png"><img src="docs/screenshots/v1.6/room-en.png" width="256" height="384" alt="Default room number keypad"></a>
+</p>
+
+<p align="center"><em>Slot-2 launcher · SD browser and Wi-Fi · Room keypad · melonDS</em></p>
 
 - Supply your own 16 KiB GBA BIOS at `/_gba/bios.bin`. Merge missing profiles from the optional ZIP into `/_gba/configs/`. No games, BIOS, saves or translation patches are included.
 - Launch the NDS file directly. Press SELECT for English. With a cartridge inserted, press A to play it, B to browse SD games or Y for backup options on supported cartridges. With no cartridge the browser opens automatically. An SD game can still write to a matching cartridge. Power off and remove it first to use only the SD save.
