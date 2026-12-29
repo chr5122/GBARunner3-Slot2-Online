@@ -11,7 +11,7 @@ VENV="$HOME/.cache/slot2patch_build/venv"
 rm -rf build dist
 "$VENV/bin/pyinstaller" --noconfirm --windowed --name "slot2patch工具" \
   --osx-bundle-identifier org.gbr3.slot2patch \
-  --hidden-import lr_scan --hidden-import slot2patch_core --hidden-import gui_lrscan --hidden-import gui_slot2patch \
+  --hidden-import display_only --hidden-import lr_scan --hidden-import slot2patch_core --hidden-import gui_lrscan --hidden-import gui_slot2patch \
   --add-binary "PatchToolForGbaR3:." --add-data "_gba:_gba" --add-data "使用说明.md:." \
   app_main.py
 codesign --force --deep -s - "dist/slot2patch工具.app"

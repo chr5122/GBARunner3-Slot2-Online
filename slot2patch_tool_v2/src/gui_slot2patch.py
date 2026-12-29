@@ -53,9 +53,9 @@ def main() -> None:
     class Slot2PatchApp(tk.Tk):
         def __init__(self) -> None:
             super().__init__()
-            self.title("GBA slot2patch 打包工具")
-            self.minsize(640, 520)
-            self.geometry("720x580")
+            self.title("GBA slot2patch 打包工具 v3")
+            self.minsize(640, 560)
+            self.geometry("740x620")
             import queue as _queue
             self._queue_mod = _queue
             self._q = _queue.Queue()
@@ -67,7 +67,10 @@ def main() -> None:
             self.var_force = tk.BooleanVar(value=False)
             self.var_skip = tk.BooleanVar(value=False)
             self.var_export = tk.BooleanVar(value=False)
+            self.var_display_only = tk.BooleanVar(value=True)
             self._work: Path | None = None
+            self._purify_tmp: Path | None = None
+            self._display_only_applied: bool = False
 
             self._proc: subprocess.Popen | None = None
             self._running = False
@@ -117,8 +120,16 @@ def main() -> None:
                 row=5, column=2, **pad
             )
 
+            opt2 = ttk.Frame(frm)
+            opt2.grid(row=6, column=0, columnspan=3, sticky="w", **pad)
+            ttk.Checkbutton(
+                opt2,
+                text="仅改显示层（v3：美版火红/叶绿/绿宝石/红蓝宝石1.2自动保护卡带存档，日版自动跳过）",
+                variable=self.var_display_only,
+            ).pack(side=tk.LEFT)
+
             opt = ttk.Frame(frm)
-            opt.grid(row=6, column=0, columnspan=3, sticky="w", **pad)
+            opt.grid(row=7, column=0, columnspan=3, sticky="w", **pad)
             ttk.Checkbutton(
                 opt,
                 text="强制原版 SHA（原版校验不过时仍继续）",
@@ -136,7 +147,7 @@ def main() -> None:
             ).pack(side=tk.LEFT)
 
             btn_row = ttk.Frame(frm)
-            btn_row.grid(row=7, column=0, columnspan=3, sticky="ew", **pad)
+            btn_row.grid(row=8, column=0, columnspan=3, sticky="ew", **pad)
             self.btn_run = ttk.Button(btn_row, text="生成", command=self._on_run)
             self.btn_run.pack(side=tk.LEFT, padx=(0, 8))
             self.btn_open = ttk.Button(
@@ -151,23 +162,23 @@ def main() -> None:
             )
 
             self.result = tk.Label(frm, text="运行日志", anchor="w", justify=tk.LEFT, wraplength=680)
-            self.result.grid(row=8, column=0, columnspan=3, sticky="ew", **pad)
+            self.result.grid(row=9, column=0, columnspan=3, sticky="ew", **pad)
             self._result_bg = self.result.cget("bg")
             log_font = ("Consolas", 10) if sys.platform == "win32" else ("Menlo", 11)
             self.log = scrolledtext.ScrolledText(
                 frm, height=16, wrap=tk.WORD, state=tk.DISABLED, font=log_font
             )
-            self.log.grid(row=9, column=0, columnspan=3, sticky="nsew", **pad)
+            self.log.grid(row=10, column=0, columnspan=3, sticky="nsew", **pad)
 
             self.status = ttk.Label(frm, text=CREDIT, wraplength=680)
-            self.status.grid(row=10, column=0, columnspan=3, sticky="w", **pad)
+            self.status.grid(row=11, column=0, columnspan=3, sticky="w", **pad)
 
             ttk.Label(
                 frm, text=LIMIT_NOTE, wraplength=680, foreground="#555"
-            ).grid(row=11, column=0, columnspan=3, sticky="w", padx=10, pady=(0, 4))
+            ).grid(row=12, column=0, columnspan=3, sticky="w", padx=10, pady=(0, 4))
 
             frm.columnconfigure(1, weight=1)
-            frm.rowconfigure(9, weight=1)
+            frm.rowconfigure(10, weight=1)
 
         def _backend(self) -> list[str] | None:
             """返回启动命令前缀（不含参数），优先 Python core。"""
@@ -278,8 +289,34 @@ def main() -> None:
             self._append_log("==> 生成前深度扫描（GBR3 返回地址判断，通常几秒）…\n")
             import tempfile
             from gui_lrscan import _lr_prefix
+            self._cleanup_purify()
+            self._display_only_applied = False
+            eff_cn = cn
+            if self.var_display_only.get():
+                try:
+                    import display_only as _do
+                    ptmp = Path(tempfile.mkdtemp(prefix="slot2patch_do_"))
+                    self._purify_tmp = ptmp
+                    purified_path = ptmp / (Path(cn).stem + "_DisplayOnly.gba")
+                    res = _do.purify_rom(
+                        Path(orig), Path(cn), purified_path,
+                        log_fn=lambda m: self._append_log(m + "\n"),
+                    )
+                    if res.get("applied"):
+                        eff_cn = str(purified_path)
+                        self._display_only_applied = True
+                    else:
+                        self._append_log(f"提示: [Display-Only] 已跳过：{res.get('reason')}\n")
+                        self._cleanup_purify()
+                except Exception as e:
+                    self._cleanup_purify()
+                    self._append_log(f"错误: Display-Only 净化失败：{e}\n")
+                    self._idle("净化失败")
+                    self._show_result(f"❌ Display-Only 净化失败：{e}", "#ffd6d6")
+                    return
+
             tmp = Path(tempfile.mkdtemp(prefix="lrscan_"))
-            scmd = [*_lr_prefix(), "--rom", cn, "--scan", "--json", "--out", str(tmp), "--orig", orig]
+            scmd = [*_lr_prefix(), "--rom", eff_cn, "--scan", "--json", "--out", str(tmp), "--orig", orig]
 
             def work() -> None:
                 code = -1
@@ -298,7 +335,7 @@ def main() -> None:
                     code = p.wait()
                 except OSError as e:
                     tail.append(f"启动失败: {e}\n")
-                self._q.put((self._after_scan, (orig, cn, tmp, code, tail)))
+                self._q.put((self._after_scan, (orig, eff_cn, tmp, code, tail)))
 
             threading.Thread(target=work, daemon=True).start()
 
@@ -440,11 +477,18 @@ def main() -> None:
             self._work = Path(tempfile.mkdtemp(prefix="slot2patch_work_"))
             return str(self._work)
 
+        def _cleanup_purify(self) -> None:
+            p = self._purify_tmp
+            self._purify_tmp = None
+            if p and p.name.startswith("slot2patch_do_") and p.is_dir():
+                shutil.rmtree(p, ignore_errors=True)
+
         def _cleanup_work(self) -> None:
             w = self._work
             self._work = None
             if w and w.name.startswith("slot2patch_work_") and w.is_dir():
                 shutil.rmtree(w, ignore_errors=True)
+            self._cleanup_purify()
 
         def _harvest(self) -> tuple:
             """把 ZIP（及勾选时的 BPS／报告／修复 ROM）移到输出目录，再删工作目录。"""
@@ -481,7 +525,12 @@ def main() -> None:
                 if zip_path:
                     self._last_zip = zip_path
                     self.btn_open.configure(state=tk.NORMAL)
-                    head = f"✅ 已生成（修复了 {fixinfo[1]} 处）" if fixinfo else "✅ 已生成（未修复）"
+                    tag_do = " · 仅显示层" if self._display_only_applied else ""
+                    head = (
+                        f"✅ 已生成（修复了 {fixinfo[1]} 处{tag_do}）"
+                        if fixinfo
+                        else f"✅ 已生成（未修复{tag_do}）"
+                    )
                     lines = [head, f"ZIP：{zip_path}"]
                     if fixinfo and code == 2:
                         lines.append("⚠ 有条目没能自动修（勾选「同时导出 BPS 和报告」可看原因）。")

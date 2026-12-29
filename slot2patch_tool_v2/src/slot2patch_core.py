@@ -228,6 +228,7 @@ def build(
     game_hint: str | None = None,
     force_orig: bool = False,
     skip_verify: bool = False,
+    display_only: bool = False,
 ) -> Path:
     """打包并返回 ZIP 路径。"""
     if not orig.is_file():
@@ -288,6 +289,22 @@ def build(
     log(f"==> identity: {identity} （GameCode={code} Rev={rh}） → {identity}.patch")
     log(f"==> 游戏名: {game_name}  版本: {version_label}")
 
+    display_only_info: dict | None = None
+    effective_cn = cn
+    if display_only:
+        try:
+            import display_only as _do
+            purified = work / f"{identity}_display_only.gba"
+            res = _do.purify_rom(orig, cn, purified, log_fn=log)
+            if res.get("applied"):
+                effective_cn = purified
+                cn_sha = sha256_file(effective_cn)
+                display_only_info = res
+            else:
+                log(f"提示: [Display-Only] 已跳过：{res.get('reason')}")
+        except Exception as e:
+            die(f"Display-Only 净化失败: {e}")
+
     # 若已有旧文件，先清掉，避免误用
     if patch_path.exists():
         patch_path.unlink()
@@ -295,7 +312,7 @@ def build(
     if json_side.exists():
         json_side.unlink()
 
-    run_tool(tool, ["-c", str(orig), str(cn), str(patch_path)])
+    run_tool(tool, ["-c", str(orig), str(effective_cn), str(patch_path)])
     if not patch_path.is_file():
         die(f"未生成补丁: {patch_path}")
     # 工具会顺带写 .patch.json；SD 不需要
@@ -334,7 +351,7 @@ def build(
             verify_rom.unlink()
         run_tool(tool, ["-a", str(patch_path), str(orig), str(verify_rom)])
         verify_sha = sha256_file(verify_rom)
-        match = compare_applied(verify_rom, cn)
+        match = compare_applied(verify_rom, effective_cn)
         if match in ("exact", "prefix_ff_pad", "applied_ff_pad"):
             independent_ok = True
             author_apply_ok = True
@@ -372,6 +389,8 @@ def build(
         "patch_tool": PATCH_TOOL_REF,
         "independent_exact": independent_ok,
         "author_apply_exact": author_apply_ok,
+        "display_only": bool(display_only_info),
+        "display_only_detail": display_only_info,
         "hardware_verified": False,
         "uploaded": False,
         "credit": "差分格式与 PatchTool 作者：卧看微尘 (Wokann)。本打包脚本仅封装调用。",
@@ -454,6 +473,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--game", default="", help="firered / leafgreen / emerald")
     p.add_argument("--force-orig", action="store_true")
     p.add_argument("--skip-verify", action="store_true")
+    p.add_argument(
+        "--display-only",
+        action="store_true",
+        help="v3: 对美版火红/叶绿/绿宝石/红蓝宝石1.2自动执行 Display-Only 净化（只改显示层，不向卡带存档写中文）",
+    )
     return p.parse_args(argv)
 
 
@@ -470,6 +494,7 @@ def main(argv: list[str] | None = None) -> int:
             game_hint=args.game or None,
             force_orig=args.force_orig,
             skip_verify=args.skip_verify,
+            display_only=args.display_only,
         )
         return 0
     except Die as e:
