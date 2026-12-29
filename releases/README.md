@@ -1,10 +1,11 @@
 # 版本下载 / Downloads
 
-[返回首页](../README.md) · [GitHub Releases](https://github.com/chr5122/GBARunner3-slot2patch-review/releases) · [更新索引](../docs/CHANGE_INDEX.md)
+[返回首页](../README.md) · [GitHub Releases](https://github.com/chr5122/GBARunner3-Slot2-Online/releases) · [更新索引](../docs/CHANGE_INDEX.md)
 
 | 版本 | 用途 | 下载或记录 |
 | --- | --- | --- |
-| **v1.5.8** | 按需启用 Wi-Fi，自动扫频配合 Link Mini v0.6.0 | [下载 NDS](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.5.8/GBARunner3_v1.5.8.nds) · [源码、中继和校验值](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.8) |
+| **v1.6 预发布** | 双语启动器、卡带备份和 Wi-Fi 设置 | [下载 NDS](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6.nds) · [游戏配置](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6_configs.zip) · [全部附件](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.6) |
+| **v1.5.8 稳定版** | 按需启用 Wi-Fi，自动扫频配合 Link Mini v0.6.0 | [下载 NDS](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.5.8/GBARunner3_v1.5.8.nds) · [源码、中继和校验值](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.8) |
 | v1.5.5 | 修复 v1.5.4 联机问题，改善卡带存档时的画面表现 | [下载 NDS](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.5.5/GBARunner3_v1.5.5.nds) · [源码、中继和校验值](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.5) |
 | v1.5.4 | 本地和公网无线优化，支持 [Link Mini v0.4.0](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.4.0) | [下载 NDS](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.5.4/GBARunner3_v1.5.4.nds) · [源码、中继和校验值](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.4) |
 | v1.5 | 单文件，支持卡带、SD、本地和公网 | [下载 NDS](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/download/v1.5/GBARunner3_v1.5.nds) · [源码、中继和校验值](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.5) |

@@ -1,6 +1,6 @@
 # GBARunner3 文档导航
 
-[返回首页](../README.md) · [v1.5.8 发布说明](../RELEASE_NOTES.md) · [版本下载](../releases/README.md)
+[返回首页](../README.md) · [v1.6 预发布说明](../RELEASE_NOTES.md) · [版本下载](../releases/README.md)
 
 ## 使用与排查
 
@@ -15,7 +15,7 @@
 
 ## 开发与维护
 
-- [核心架构](ARCHITECTURE.md) 和 [编译步骤](BUILD.md) 从 v1.5 单文件版开始，后半部分保留 v1.3 双版本的资料。
+- [核心架构](ARCHITECTURE.md) 和 [编译步骤](BUILD.md) 介绍 v1.6 单文件版，后半部分保留 v1.3 双版本的资料。
 - [目录与发布规则](FILE_ORGANIZATION.md) 说明哪些文件随版本更新，哪些工具与历史记录应当保留。
 - [作者审阅](REVIEW.md) · [上游 PR 记录](UPSTREAM_PRS.md) · [来源和许可](../NOTICE.md)
 

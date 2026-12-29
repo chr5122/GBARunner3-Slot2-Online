@@ -78,8 +78,12 @@
 
 ## 1.5.8 按需启用 Wi-Fi 与自动扫频
 
-- 默认关闭联机。合并 v1.5.6 的本地无线扫频和 v1.5.7 的虚拟连接线扫频，支持 Link Mini v0.6.0 的三种交换方式。[本版说明](../RELEASE_NOTES.md) · [配对方法](ONLINE.md#switch)
+- 默认关闭联机。合并 v1.5.6 的本地无线扫频和 v1.5.7 的虚拟连接线扫频，支持 Link Mini v0.6.0 的三种交换方式。[本版说明](archive/RELEASE_NOTES_v1.5.8.md) · [配对方法](ONLINE.md#switch)
 
 ## 独立工具
 
 [Celio Bridge 0.2.0](../celio-bridge/) 增加握手检查、数据重传和断线恢复测试。[桌面补丁工具](TOOLS.md) 用于生成卡带汉化差分。
+
+## 1.6 预发布
+
+- 新增双语启动器、卡带存档备份和 Wi-Fi 设置。统一两个内核的配置读取，增加多版本联机指纹识别。[本版说明](../RELEASE_NOTES.md) · [设置与排查](ONLINE.md)

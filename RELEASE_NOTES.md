@@ -1,35 +1,34 @@
-# GBARunner3 v1.5.8 · 按需启用 Wi-Fi 与 Link Mini v0.6.0 / On-demand Wi-Fi and Link Mini
+# GBARunner3 v1.6 · 双语启动菜单与 Wi-Fi 设置 / Launcher and Wi-Fi setup
 
-**[下载 / Download GBARunner3_v1.5.8.nds](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.5.8/GBARunner3_v1.5.8.nds)** · [校验表 / Checksums](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.5.8/SHA256SUMS.txt) · [上一版 / v1.5.5](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.5)
+**[下载主程序 / Download NDS](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6.nds)** · [307 份游戏配置 / Game profiles](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6_configs.zip) · [SHA-256](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/SHA256SUMS.txt) · [稳定版 / Stable v1.5.8](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.8)
 
-## 从 v1.5.5 升级
+## 中文
 
-**进入游戏时默认关闭联机。** 单机游玩无需操作。联机前按一次对应组合键，正常退房后再按一次，红框表示关闭。已有的 `wifi.ini` 可以保留，`online=1` 只预选公网模式，开启联机时才连接。
+**预发布版，先备份存档。** 从 v1.5.8 升级可只换 `.nds`。保留原有配置、补丁和存档。需要回退时重新打开旧程序。
 
-| 掌机按键 | 功能 | 配合 Switch 交换时 |
-| --- | --- | --- |
-| L + R + X | 绿框，模拟无线适配器 | 火红／叶绿，任一端都能当组长 |
-| L + R + Y | 青框，虚拟连接线 | 红宝石／蓝宝石，先让 Switch 火红／叶绿当组长 |
-| L + R + Select | 配置好热点和中继后切换本地／公网 | 与 Switch 联机请选择本地模式 |
+1. 首次使用请自备 16 KiB 的 GBA BIOS，放在 `/_gba/bios.bin`。如需其他游戏配置，将配置包中的 `_gba` 合并到存储卡根目录。仅补齐缺少的文件。公开附件不含游戏、BIOS、存档或汉化补丁。
+2. 直接打开 `GBARunner3_v1.6.nds`。有卡带时按 A 启动卡带，按 B 选 SD 游戏，按 Y 查看支持的存档备份选项。无卡时直接选游戏。按 SELECT 切换中英文。TWiLight Menu++ 仍支持直接传入游戏路径。
+3. 点下屏或按 X 设置显示屏和联机方式。选择 Wi-Fi 后可搜索热点、修改 SSID、设置房号、网络自检及扫码进入公益大厅。面对面联机无需热点。进游戏按 L + R + X 启用无线适配器，或 L + R + Y 启用虚拟连接线。
 
-与 Switch 交换需要另行安装 [GBR3 Link Mini v0.6.0](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.6.0)。板子会自动识别模式，配对时无需按 BOOT。两台掌机直接联机无需开发板。
+**存档提醒**　从 SD 启动时仍可能使用匹配的实体卡带存档。只想写入 SD 时请关机取出卡带。保存或备份时请勿断电。
 
-- 合并 v1.5.6 和 v1.5.7 的自动扫频功能。本地无线搜索和虚拟连接线配对会轮询信道 11、1、6，收到对端消息后锁定信道。
-- Wi-Fi 随联机模式启用和关闭。若退出消息持续堵在队列中，等待五帧后停止等待并关闭无线。保留 v1.5.5 的本地重发修复，队列拒绝的数据不会覆盖最后一次成功入队的数据。
-- 先备份旧程序和存档，再替换 `.nds`。TWiLight Menu++ 使用 `/_nds/TWiLightMenu/emulators/GBARunner3.nds`。从 SD 启动游戏时，插着匹配的实体卡仍可能写入卡带存档。
-
-**验证范围**　v1.5.8 完成双 melonDS 无线开关、红宝石连接线丢包、火红无线互动及模拟 SD 存档检查。两种内核均通过队列、关电超时和模拟 Flash 检查。三种 Switch 交换的实机记录来自 v1.5.7 测试版与 Link Mini v0.6.0。本版尚未复测实机交换、实体卡写入或公网联机，也没有测量续航提升。
+**兼容性与验证**　虚拟连接线的指纹识别覆盖三代宝可梦 47 个零售版本，无线扫描覆盖其中 21 个。尚未逐版实测。双机模拟已验证进房、连接线单包丢失后的同步及部分 v1.5.8 混连场景。无线测试进入了联盟房间，未确认训练家卡互动。完整交换、实卡写入、真实公网和 Link Mini 仍待本版复测。独立中继已支持不占房的网络自检。v1.6 掌机端仍按双人联机使用。
 
 ## English
 
-**Multiplayer starts off.** Press L + R + X for Wireless Adapter (green) or L + R + Y for Virtual Link Cable (cyan). After leaving the room, repeat the shortcut to turn Wi-Fi off (red). Keep your existing `wifi.ini`. The `online=1` setting selects online mode. The connection starts when you enable multiplayer. With a configured hotspot and relay, L + R + Select switches between local and online play.
+**Pre-release. Back up your saves first.** Upgrading from v1.5.8 only requires the NDS file. Keep your existing settings, patches and saves. To roll back, launch the previous build.
 
-- Local pairing scans channels 11, 1 and 6. For Switch trades use local mode and [Link Mini v0.6.0](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.6.0). Either side can host FireRed / LeafGreen with X. For Ruby / Sapphire, open a FireRed / LeafGreen room on Switch first, then use Y on DS. Use the full shortcuts above. Pairing is automatic.
-- Shutdown stops waiting for blocked outgoing messages after five frames. Local retries retain the last accepted packet when the queue is full.
-- Back up saves and the previous runner before replacing the NDS file. TWiLight Menu++ uses `/_nds/TWiLightMenu/emulators/GBARunner3.nds`. A matching Slot-2 cartridge can receive saves even when launching a game from SD.
+- Supply your own 16 KiB GBA BIOS at `/_gba/bios.bin`. Merge missing profiles from the optional ZIP into `/_gba/configs/`. No games, BIOS, saves or translation patches are included.
+- Launch the NDS file directly. Press SELECT for English. With a cartridge inserted, press A to play it, B to browse SD games or Y for backup options on supported cartridges. With no cartridge the browser opens automatically. An SD game can still write to a matching cartridge. Power off and remove it first to use only the SD save.
+- Touch the lower screen or press X to choose a display, select local play or set up Wi-Fi. Online settings include hotspot scanning, a connection test and a room selector. In game use L + R + X for Wireless Adapter or L + R + Y for Virtual Link Cable.
+- The scanner targets 47 retail Gen III revisions for cable play and 21 for wireless. Individual hardware tests are pending. Dual melonDS tests covered room entry, cable recovery from a dropped packet and selected v1.5.8 pairings. Wireless tests reached the Union Room. Trainer Card interaction, complete trades, cartridge writes, internet play and Link Mini still need verification on this build.
 
-Dual melonDS tests covered radio toggling, Ruby cable play with injected loss, FireRed wireless interaction and emulated SD saves. Both cores passed host checks for queue behavior, shutdown timeout and simulated Flash access. Hardware Switch trades used the v1.5.7 test build with Mini v0.6.0. Hardware trades, cartridge writes, battery life and internet play have not been verified on v1.5.8.
+[使用指南 / Setup](https://github.com/chr5122/GBARunner3-Slot2-Online/blob/v1.6/README.md) · [联机与中继 / Multiplayer](https://github.com/chr5122/GBARunner3-Slot2-Online/blob/v1.6/docs/ONLINE.md)
 
-[使用说明 / Setup](https://github.com/chr5122/GBARunner3-Slot2-Online/blob/v1.5.8/README.md) · [联机 / Multiplayer](https://github.com/chr5122/GBARunner3-Slot2-Online/blob/v1.5.8/docs/ONLINE.md)
+### 致谢 / Credits
 
-`GBARunner3_v1.5.8.nds` · 400,896 bytes · SHA-256 `9ccd6c346517ba5ffc698e49b5d04dd37c328a3e5cea797e16ac9f2a7fefdf38`
+感谢 Shinygati 贡献[指令指纹表和扫描方法](https://github.com/ColtinDS/GBARunner-3-Celio/commit/b0125966)，感谢 Coltin 协助使用 GBA 与 GB-Link 进行跨平台交换实测，以及所有反馈问题的玩家。
+
+Thanks to Shinygati for the fingerprint tables and scanner, to Coltin for helping test cross-platform trades with GBA and GB-Link hardware, and to everyone who reported issues.
+
+`GBARunner3_v1.6.nds` · 589,824 bytes · SHA-256 `e05bdd6f4c407e0b985c7f014fed237bbc9e628536fe68ace0c9ebccb27b8a3c`

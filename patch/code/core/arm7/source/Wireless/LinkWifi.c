@@ -13,6 +13,7 @@
 #include "LinkWifiRegs.h"
 #include "LinkWifiFlash.h"
 #include "LinkWifi.h"
+#include "BootWifi.h"
 #include "RfuDiag.h"
 
 #define MM3218_CCA                          0x13
@@ -471,6 +472,18 @@ static bool sendG3Packet(u8 msgType, const void* payload, u32 payloadLen, u16 ra
                          g3, G3_HDR_LEN + payloadLen, rateCode);
 }
 
+static u32 echoSentUs;
+
+static u32 wifiUsec(void)
+{
+    u16 hi, lo;
+    do {
+        hi = W_US_COUNT1;
+        lo = W_US_COUNT0;
+    } while (hi != W_US_COUNT1);
+    return ((u32)hi << 16) | lo;
+}
+
 static void handleOnlineFrame(const u16* buf, int frameLen)
 {
     const u16 fc = buf[0];
@@ -487,20 +500,29 @@ static void handleOnlineFrame(const u16* buf, int frameLen)
             if (cap & 0x0010u) return; // Skip encrypted APs (Privacy=1)
             const u8* ie = body + 12;
             const u8* end = ((const u8*)buf) + frameLen;
-            bool ssidOk = false;
+            const u8* name = NULL;
+            u8 nameLen = 0;
             u8 foundCh = sScanCh;
             while (ie + 2 <= end)
             {
                 u8 id = ie[0], len = ie[1];
                 if (ie + 2 + len > end) break;
-                if (id == 0 && len == sOnlCfg.ssidLen &&
-                    memcmp(ie + 2, sOnlCfg.ssid, len) == 0)
-                    ssidOk = true;
+                if (id == 0 && len && len <= 32)
+                {
+                    name = ie + 2;
+                    nameLen = len;
+                }
                 else if (id == 3 && len == 1 && ie[2] >= 1 && ie[2] <= 13)
                     foundCh = ie[2];
                 ie += 2 + len;
             }
-            if (ssidOk)
+            if (!name) return;
+            if (sOnlCfg.boot && !sOnlCfg.ssidLen)
+            {
+                if (cap & 1u) bootRememberAp(sOnlCfg.boot, name, nameLen, foundCh);
+                return;
+            }
+            if (nameLen == sOnlCfg.ssidLen && memcmp(name, sOnlCfg.ssid, nameLen) == 0)
             {
                 sApBssid[0] = buf[8]; sApBssid[1] = buf[9]; sApBssid[2] = buf[10];
                 sApCh = foundCh;
@@ -653,6 +675,15 @@ static void handleOnlineFrame(const u16* buf, int frameLen)
         {
             if (ulen > (int)G3_HDR_LEN && sOnlCfg.peersOut)
                 *sOnlCfg.peersOut = udata[G3_HDR_LEN];
+            if (sOnlCfg.boot)
+            {
+                if (cid != sClientId || rdLe16(udata+10) != sG3Seq ||
+                    rdLe32(pkt+12) != sOnlCfg.serverIp || rdBe16(udp) != sOnlCfg.serverPort)
+                    return;
+                const u32 elapsed = wifiUsec() - echoSentUs;
+                if (!elapsed || elapsed > 1000000u) return;
+                sOnlCfg.boot->rttUs = elapsed;
+            }
             setOnlineStage(ONL_READY);
             sOnlNextAction = sOnlVBlank + 120;
         }
@@ -750,6 +781,7 @@ void lwifi_onlineVBlank(void)
     if (!sOnlineMode)
         return;
     ++sOnlVBlank;
+    if (sOnlCfg.boot) sOnlCfg.boot->ticks = sOnlVBlank;
     if (sArpReplyPending && sendArpPacket(2, sArpTargetMac, sArpTargetMac, sArpTargetIp))
         sArpReplyPending = false;
 
@@ -761,7 +793,8 @@ void lwifi_onlineVBlank(void)
     case ONL_SCAN:
         sScanCh = (u8)((sScanCh % 13u) + 1u);
         setChannel(sScanCh);
-        sendProbeReq();
+        if (sOnlCfg.boot) sOnlCfg.boot->channel = sScanCh;
+        if (sOnlCfg.ssidLen) sendProbeReq();
         sOnlNextAction = sOnlVBlank + 15; // ~250 ms per channel
         break;
     case ONL_AUTH:
@@ -818,7 +851,13 @@ void lwifi_onlineVBlank(void)
             setOnlineStage(ONL_ARP);
         else
         {
-            sendG3Packet(G3_ECHO_REQ, "HI", 2, 0x0A);
+            if (sOnlCfg.boot)
+            {
+                // Diagnostic ECHO, never the "HI" that resets an active link.
+                echoSentUs = wifiUsec();
+                sendG3Packet(G3_ECHO_REQ, "WT", 2, 0x0A);
+            }
+            else sendG3Packet(G3_ECHO_REQ, "HI", 2, 0x0A);
             sOnlNextAction = sOnlVBlank + 30;
         }
         break;
@@ -941,6 +980,7 @@ void lwifi_readMac(void)
 void lwifi_deinit(void)
 {
     sRxFunc = NULL;
+    sOnlCfg.boot = NULL;
     sOnlineMode = false;
     sTxPending = false;
     if (REG_POWCNT & POWCNT_WIFI_ENABLE)
@@ -1091,6 +1131,8 @@ enum LwifiInitCode lwifi_initOnline(const struct LwifiOnlineCfg* cfg, u32* rfPin
     sOnlRxCount = 0;
     sArpReplyPending = false;
     sClientId = (u16)((gLinkWifiMac[1] ^ gLinkWifiMac[2]) | 1u);
+    // Keep the transient test outside the normal game room range.
+    if (cfg->boot) sOnlCfg.roomId = 0xf0000000u | sClientId;
     sLocalPort = (u16)(37373u + (gLinkWifiMac[2] & 0x3FFu));
 
     // Allow AP beacons, probe responses, auth/assoc responses, and FromDS=1 data frames

@@ -14,6 +14,7 @@ enum LwifiInitCode {
 };
 
 struct LwifiOnlineCfg {
+    struct BootWifiReport* boot;
     u32 serverIp;   // network byte order
     u32 roomId;
     u16 serverPort; // host byte order

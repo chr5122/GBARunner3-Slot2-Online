@@ -1,6 +1,18 @@
+# GBARunner3 v1.6 · 预发布 · 2026-12-29
+
+[下载与升级](RELEASE_NOTES.md) · [联机设置](docs/ONLINE.md)
+
+- 启动器支持中英文切换、SD 游戏列表、中文文件名和卡带备份。直接打开主程序即可选游戏。保留 TWiLight Menu++ 传入路径的方式。
+- 启动前可选择游戏显示屏、搜索热点、运行网络自检和修改默认房间。游戏内保留 L + R + X、Y、Select 三组联机快捷键。
+- 虚拟连接线使用 Shinygati 贡献的[指令指纹表和扫描方法](https://github.com/ColtinDS/GBARunner-3-Celio/commit/b0125966)。有线识别覆盖 47 个零售版本，无线扫描覆盖 21 个。修正部分欧版和修订版的主从判定。
+- 两个内核使用同一份启动设置，修复空格、长注释及额外字段导致的错误端口或房号。独立中继处理自检时跳过入房，保留限速。
+- `GBARunner3_v1.6.nds` · 589,824 bytes · SHA-256 `e05bdd6f4c407e0b985c7f014fed237bbc9e628536fe68ace0c9ebccb27b8a3c`
+
+---
+
 # GBARunner3 v1.5.8 · 2026-12-24
 
-[下载与升级](RELEASE_NOTES.md) · [Link Mini v0.6.0 配对指南](docs/ONLINE.md#switch)
+[下载与升级](docs/archive/RELEASE_NOTES_v1.5.8.md) · [Link Mini v0.6.0 配对指南](docs/ONLINE.md#switch)
 
 - 联机默认关闭。按 L + R + X 或 L + R + Y 启用 Wi-Fi，重复对应组合键关闭。修正测试版退出等待计数在每次轮询中清零的问题。
 - 合并 v1.5.6 本地无线搜索和 v1.5.7 虚拟连接线配对的信道切换逻辑。支持信道 11、1 和 6，适配 Switch 当组长。

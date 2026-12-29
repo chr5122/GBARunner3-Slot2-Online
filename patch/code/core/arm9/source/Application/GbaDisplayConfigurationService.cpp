@@ -99,28 +99,19 @@ void GbaDisplayConfigurationService::SetupGbaScreen(const DisplaySettings& displ
 {
     if (displaySettings.gbaScreen == GbaScreen::Top)
     {
-        if (displaySettings.enableCenterAndMask)
-            sys_setMainEngineToBottomScreen();
-        else
-            sys_setMainEngineToTopScreen();
+        sys_setMainEngineToBottomScreen();
         sysipc_setTopBacklight(true);
         sysipc_setBottomBacklight(false);
     }
     else
     {
-        if (displaySettings.enableCenterAndMask)
-            sys_setMainEngineToTopScreen();
-        else
-            sys_setMainEngineToBottomScreen();
+        sys_setMainEngineToTopScreen();
         sysipc_setTopBacklight(false);
         sysipc_setBottomBacklight(true);
     }
 
     REG_DISPCAPCNT = 0x00360000;
-    if (displaySettings.enableCenterAndMask)
-    {
-        SetupCenterAndMask(displaySettings);
-    }
+    SetupCenterAndMask(displaySettings);
 }
 
 void GbaDisplayConfigurationService::SetupColorCorrection(const DisplaySettings& displaySettings)
@@ -140,16 +131,8 @@ void GbaDisplayConfigurationService::SetupColorCorrection(const DisplaySettings&
 
 void GbaDisplayConfigurationService::SetupGbaScreenBrightness(const DisplaySettings& displaySettings)
 {
-    if (displaySettings.enableCenterAndMask)
-    {
-        REG_MASTER_BRIGHT = 0x8000 | 16;
-        REG_MASTER_BRIGHT_SUB = 0x8000 | (16 - displaySettings.gbaScreenBrightness);
-    }
-    else
-    {
-        REG_MASTER_BRIGHT = 0x8000 | (16 - displaySettings.gbaScreenBrightness);
-        REG_MASTER_BRIGHT_SUB = 0x8000 | 16;
-    }
+    REG_MASTER_BRIGHT = 0x8000 | 16;
+    REG_MASTER_BRIGHT_SUB = 0x8000 | (16 - displaySettings.gbaScreenBrightness);
 }
 
 void GbaDisplayConfigurationService::ApplyDisplaySettings(const DisplaySettings& displaySettings)

@@ -26,22 +26,18 @@ public:
     ///        Should be a value between 1 (darkest) and 16 (brightest).
     u16 gbaScreenBrightness = DISPLAY_SETTINGS_GBA_SCREEN_BRIGHTNESS_MAX;
 
-    /// @brief Specifies whether centering and masking of the GBA screen should be enabled.
-    ///        This requires display capture with double buffering and adds 1 frame of latency.
-    bool16 enableCenterAndMask = true;
-
-    /// @brief Horizontal centering offset to be used when enableCenterAndMask is true.
+    /// @brief Horizontal centering offset.
     u16 centerOffsetX = 8;
 
-    /// @brief Vertical centering offset to be used when enableCenterAndMask is true.
+    /// @brief Vertical centering offset.
     u16 centerOffsetY = 16;
 
-    /// @brief Width of the visible screen area when enableCenterAndMask is true.
+    /// @brief Width of the visible screen area.
     u16 maskWidth = 240;
 
-    /// @brief Height of the visible screen area when enableCenterAndMask is true.
+    /// @brief Height of the visible screen area.
     u16 maskHeight = 160;
 
-    /// @brief Type of border image to be used when enableCenterAndMask is true.
+    /// @brief Type of border image.
     GbaBorderImage borderImage = GbaBorderImage::Game;
 };

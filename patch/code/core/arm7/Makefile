@@ -112,6 +112,10 @@ $(ARM7ELF)	:	$(OFILES)
 	@echo linking $(notdir $@)
 	@$(LD)  $(LDFLAGS) $(OFILES) $(LIBPATHS) $(LIBS) -o $@
 
+# Recompile the compact drivers when updating from older object files.
+SystemIpcService.o FsIpcService.o ThreadIpcService.o IpcService.o sdmmc.o : ../Makefile
+SystemIpcService.o FsIpcService.o ThreadIpcService.o IpcService.o : CXXFLAGS += -mthumb -Os
+sdmmc.o : CFLAGS += -mthumb -Os
 LinkWifi.o : CFLAGS += -mthumb -Os
 RfuRadio.o : CXXFLAGS += -mthumb -Os
 

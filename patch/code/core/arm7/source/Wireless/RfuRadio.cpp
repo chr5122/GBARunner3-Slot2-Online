@@ -7,6 +7,7 @@
 #include "IpcChannels.h"
 #include "LinkWifi.h"
 #include "RfuMailbox.h"
+#include "BootWifi.h"
 #include "RfuDiag.h"
 #include "RfuRadio.h"
 
@@ -683,7 +684,7 @@ void received(const u16* mac, const u8* data, u32 bytes)
 void requestedMailbox(u32, u32 data, void*)
 {
     const u32 address = data << 5;
-    if (address >= 0x02040000 && address <= 0x02200000 - sizeof(Mailbox) && !requested)
+    if (address >= 0x02040000 && address <= 0x02200000 - sizeof(BootWifiSession) && !requested)
         requested = reinterpret_cast<Mailbox*>(address);
 }
 }
@@ -717,7 +718,7 @@ bool rfu_radioWantsFastPoll()
 
 static enum LwifiInitCode initTransport(Mailbox* m, bool online, u32* rfPinsStatus, u32* powerClock)
 {
-    if (online && m->online.ssidLen > 0 && m->online.serverIp != 0)
+    if (online)
     {
         LwifiOnlineCfg cfg{};
         cfg.serverIp = m->online.serverIp;
@@ -729,6 +730,8 @@ static enum LwifiInitCode initTransport(Mailbox* m, bool online, u32* rfPinsStat
         cfg.myIpOut = &m->online.myIp;
         cfg.peersOut = &m->online.peers;
         cfg.rxCountOut = &m->online.rxCount;
+        if (m->magic == BOOT_WIFI_MAGIC)
+            cfg.boot = &reinterpret_cast<BootWifiSession*>(m)->report;
         return lwifi_initOnline(&cfg, rfPinsStatus, powerClock);
     }
     m->online.stage = ONL_OFF;
@@ -747,7 +750,7 @@ void rfu_radioUpdate(bool isVBlank)
     if (!box)
     {
         auto* candidate = requested;
-        if (!candidate || candidate->magic != kMailboxMagic)
+        if (!candidate || (candidate->magic != kMailboxMagic && candidate->magic != BOOT_WIFI_MAGIC))
             return;
         lwifi_readMac();
         candidate->endpoint = endpoint(gLinkWifiMac);
@@ -761,12 +764,22 @@ void rfu_radioUpdate(bool isVBlank)
     if (isVBlank)
         box->extKeys = *reinterpret_cast<volatile u16*>(0x04000136);
 
+    const bool boot = box->magic == BOOT_WIFI_MAGIC;
     const bool wantPower = (box->outHead.aux & 2u) != 0u;
     if (!wantPower)
     {
         powerFailed = false;
         if (!radioPowered)
         {
+            if (boot)
+            {
+                auto* session = reinterpret_cast<BootWifiSession*>(box);
+                box = nullptr;
+                requested = nullptr;
+                asm volatile("" ::: "memory");
+                session->report.released = 1;
+                return;
+            }
             box->outTail.value = box->outHead.value;
             return;
         }
@@ -810,7 +823,7 @@ void rfu_radioUpdate(bool isVBlank)
             return;
         }
         u32 rfPinsStatus, powerClock;
-        const bool wantOnline = box->online.enabled && box->online.ssidLen > 0 && box->online.serverIp != 0;
+        const bool wantOnline = boot || (box->online.enabled && box->online.ssidLen && box->online.serverIp);
         enum LwifiInitCode initCode = initTransport(box, wantOnline, &rfPinsStatus, &powerClock);
         box->initCode = initCode;
         box->rfPinsStatus = rfPinsStatus;
@@ -832,12 +845,12 @@ void rfu_radioUpdate(bool isVBlank)
         relReset(0);
         memset(remotes, 0, sizeof(remotes));
         nextRemote = 0;
-        lwifi_setRxCallback(received);
+        lwifi_setRxCallback(boot ? nullptr : received);
         box->endpoint = endpoint(gLinkWifiMac);
         box->radioStage = 2;
     }
 
-    const bool wantOnline = box->online.enabled && box->online.ssidLen > 0 && box->online.serverIp != 0;
+    const bool wantOnline = boot || (box->online.enabled && box->online.ssidLen && box->online.serverIp);
     if (wantPower && wantOnline != activeOnline)
     {
         const bool canFlushOut = (box->outTail.value != box->outHead.value) &&
@@ -919,6 +932,7 @@ void rfu_radioUpdate(bool isVBlank)
     }
     ++pollTick;
     lwifi_poll();
+    if (boot) return;
 
     if (useReliableTransport() && relSession != 0)
         drainRelRx();

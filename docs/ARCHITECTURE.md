@@ -2,9 +2,11 @@
 
 [首页](../README.md) · [编译](BUILD.md) · [联机](ONLINE.md)
 
-## v1.5 的启动与存档
+## v1.6 的启动与存档
 
-[统一启动器](../patch/code/bootstrap/arm9/source/main.cpp) 在启动时只装入一个 ARM9 内核。非空游戏路径优先选择 Save。直接运行时检测 Slot-2，有有效卡带就选择 Patch，其他情况由 Save 打开 `/rom.gba`。两个内核共用 Patch 工程构建的 ARM7。
+[统一启动器](../patch/code/bootstrap/arm9/source/main.cpp) 在启动时只装入一个 ARM9 内核。非空游戏路径优先选择 Save。直接运行时，[启动菜单](../patch/code/bootstrap/arm9/source/BootUi.cpp)会检查 Slot-2。有卡时可选 Patch 或 SD 游戏，无卡时直接进入 SD 列表。两个内核共用 Patch 工程构建的 ARM7。
+
+启动器通过 [WifiIni.h](../patch/code/core/common/WifiIni.h) 分块读取设置，在已有的 2 KiB 启动参数区传递 [BootNetwork](../patch/code/core/common/BootNetwork.h)。两个内核在清空 GBA 内存前读取同一份设置。串行构建时保留并列的 patch 和 save 目录。
 
 | 路径 | 在哪里看 |
 | --- | --- |

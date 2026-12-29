@@ -17,34 +17,35 @@ void FsIpcService::Start()
 void FsIpcService::HandleMessage(u32 data)
 {
     auto cmd = reinterpret_cast<fs_ipc_cmd_t*>(data << 2);
+    bool ok = false;
     switch (cmd->cmd)
     {
         case FS_IPC_CMD_DLDI_SETUP:
-        {
             SetupDldi(cmd);
-            break;
-        }
+            return;
         case FS_IPC_CMD_DLDI_READ_SECTORS:
-        {
-            DldiReadSectors(cmd);
+            ok = _DLDI_readSectors_ptr(cmd->sector, cmd->count, cmd->buffer);
             break;
-        }
         case FS_IPC_CMD_DLDI_WRITE_SECTORS:
-        {
-            DldiWriteSectors(cmd);
+            ok = _DLDI_writeSectors_ptr(cmd->sector, cmd->count, cmd->buffer);
             break;
-        }
         case FS_IPC_CMD_DSI_SD_READ_SECTORS:
-        {
-            DsiSdReadSectors(cmd);
-            break;
-        }
         case FS_IPC_CMD_DSI_SD_WRITE_SECTORS:
-        {
-            DsiSdWriteSectors(cmd);
+            if (cmd->count != 0 && cmd->count <= 0xFFFF)
+            {
+                const u32 result = cmd->cmd == FS_IPC_CMD_DSI_SD_READ_SECTORS
+                    ? SDMMC_readSectors(SDMMC_DEV_CARD, cmd->sector, cmd->buffer, cmd->count)
+                    : SDMMC_writeSectors(SDMMC_DEV_CARD, cmd->sector, cmd->buffer, cmd->count);
+                ok = result == SDMMC_ERR_NONE;
+            }
             break;
-        }
+        default:
+            return;
     }
+    // The launcher checks both read and write results before publishing a backup.
+    cmd->readResult = ok ? FS_READ_OK : FS_READ_FAILED;
+    asm volatile("" ::: "memory");
+    ipc_setArm7SyncBits(ipc_getArm9SyncBits());
 }
 
 void FsIpcService::SetupDldi(const fs_ipc_cmd_t* cmd) const
@@ -52,33 +53,4 @@ void FsIpcService::SetupDldi(const fs_ipc_cmd_t* cmd) const
     memcpy(_dldi_start, cmd->buffer, sizeof(_dldi_start));
     bool result = _DLDI_startup_ptr();
     SendResponseMessage(result);
-}
-
-void FsIpcService::DldiReadSectors(fs_ipc_cmd_t* cmd) const
-{
-    bool ok = _DLDI_readSectors_ptr(cmd->sector, cmd->count, cmd->buffer);
-    cmd->readResult = ok ? FS_READ_OK : FS_READ_FAILED;
-    asm volatile("" ::: "memory");
-    ipc_setArm7SyncBits(ipc_getArm9SyncBits());
-}
-
-void FsIpcService::DldiWriteSectors(const fs_ipc_cmd_t* cmd) const
-{
-    _DLDI_writeSectors_ptr(cmd->sector, cmd->count, cmd->buffer);
-    ipc_setArm7SyncBits(ipc_getArm9SyncBits());
-}
-
-void FsIpcService::DsiSdReadSectors(fs_ipc_cmd_t* cmd) const
-{
-    bool ok = cmd->count != 0 && cmd->count <= 0xFFFF &&
-        SDMMC_readSectors(SDMMC_DEV_CARD, cmd->sector, cmd->buffer, cmd->count) == SDMMC_ERR_NONE;
-    cmd->readResult = ok ? FS_READ_OK : FS_READ_FAILED;
-    asm volatile("" ::: "memory");
-    ipc_setArm7SyncBits(ipc_getArm9SyncBits());
-}
-
-void FsIpcService::DsiSdWriteSectors(const fs_ipc_cmd_t* cmd) const
-{
-    SDMMC_writeSectors(SDMMC_DEV_CARD, cmd->sector, cmd->buffer, cmd->count);
-    ipc_setArm7SyncBits(ipc_getArm9SyncBits());
 }

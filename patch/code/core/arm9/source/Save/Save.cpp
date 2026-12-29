@@ -24,15 +24,9 @@
 [[gnu::section(".ewram.bss")]]
 u8 gSaveData[SAVE_DATA_SIZE] alignas(32);
 
-[[gnu::section(".ewram.bss")]]
-FIL gSaveFile alignas(32);
-
 [[gnu::section(".ewram.bss"), gnu::aligned(32)]]
 gba_save_shared_t gGbaSaveShared;
 
-// In EWRAM BSS: the default .bss (vrama) is full and has no headroom.
-[[gnu::section(".ewram.bss")]]
-static DWORD sClusterTable[64];
 // In EWRAM BSS: the default .bss (vrama) is full and has no headroom.
 [[gnu::section(".ewram.bss")]]
 static u32 sSkipSaveCheckInstruction;
@@ -88,81 +82,15 @@ bool sav_tryPatchFunction(const u32* signature, u32 saveSwiNumber, void* patchFu
     return true;
 }
 
-static void loadSaveClusterMap(void)
-{
-    sClusterTable[0] = sizeof(sClusterTable) / sizeof(DWORD);
-    gSaveFile.cltbl = sClusterTable;
-    f_lseek(&gSaveFile, CREATE_LINKMAP);
-}
-
-static void fillSaveFile(u32 start, u32 end)
-{
-    const u8 saveFill = SAVE_DATA_FILL;
-    f_lseek(&gSaveFile, start);
-    for (u32 i = start; i < end; ++i)
-    {
-        UINT written = 0;
-        f_write(&gSaveFile, &saveFill, 1, &written);
-    }
-    f_sync(&gSaveFile);
-}
-
 [[gnu::section(".ewram")]]
 void sav_initializeSave(const SaveTypeInfo* saveTypeInfo, const char* savePath)
 {
+    (void)savePath;
     u32 saveSize = saveTypeInfo ? saveTypeInfo->size : DEFAULT_SAVE_SIZE;
     memset(gSaveData, SAVE_DATA_FILL, SAVE_DATA_SIZE);
     if (Environment::IsIsNitroEmulator())
     {
         memset((void*)ISNITRO_SAVE_BUFFER, SAVE_DATA_FILL, ISNITRO_SAVE_BUFFER_SIZE);
-    }
-    memset(&gSaveFile, 0, sizeof(gSaveFile));
-    if (!g_useSlot2Save && savePath && f_open(&gSaveFile, savePath, FA_OPEN_EXISTING | FA_READ | FA_WRITE) == FR_OK)
-    {
-        bool clusterMapLoaded = false;
-        u32 initialSize = f_size(&gSaveFile);
-        if (initialSize < saveSize)
-        {
-            if (f_lseek(&gSaveFile, saveSize) == FR_OK)
-            {
-                f_rewind(&gSaveFile);
-                loadSaveClusterMap();
-                clusterMapLoaded = true;
-                fillSaveFile(initialSize, saveSize);
-            }
-        }
-
-        if (!clusterMapLoaded)
-        {
-            loadSaveClusterMap();
-            clusterMapLoaded = true;
-        }
-
-        if (saveSize <= SAVE_DATA_SIZE)
-        {
-            f_rewind(&gSaveFile);
-            UINT read = 0;
-            f_read(&gSaveFile, gSaveData, saveSize, &read);
-        }
-
-        if (Environment::IsIsNitroEmulator())
-        {
-            f_rewind(&gSaveFile);
-            UINT read = 0;
-            f_read(&gSaveFile, (void*)ISNITRO_SAVE_BUFFER, saveSize, &read);
-        }
-    }
-    else if (!g_useSlot2Save && savePath && !Environment::IsIsNitroEmulator())
-    {
-        if (f_open(&gSaveFile, savePath, FA_CREATE_NEW | FA_READ | FA_WRITE) == FR_OK)
-        {
-            if (f_lseek(&gSaveFile, saveSize) == FR_OK)
-            {
-                f_rewind(&gSaveFile);
-                loadSaveClusterMap();
-                fillSaveFile(0, saveSize);
-            }
-        }
     }
 
     slot2InitializeSave(saveTypeInfo, saveSize);
@@ -188,68 +116,31 @@ void sav_initializeSave(const SaveTypeInfo* saveTypeInfo, const char* savePath)
     ipc_recvWordDirect();
 }
 
-[[gnu::section(".ewram.bss"), gnu::aligned(32)]]
-static u8 sSaveBlockBuf[512];
-
 extern "C" [[gnu::section(".ewram")]] bool sav_readSaveBlockFromFile(u32 saveAddress, u8* dst, u32 size)
 {
     if (size == 0)
         return true;
 
     vm_enableNestedIrqs();
-    bool success = true;
     if (Environment::IsIsNitroEmulator())
     {
         for (u32 i = 0; i < size; ++i)
             dst[i] = ISNITRO_SAVE_BUFFER[saveAddress + i];
     }
-    else if (g_useSlot2Save)
+    else
     {
         memcpy(dst, gSaveData + saveAddress, size);
     }
-    else
-    {
-        success = f_lseek(&gSaveFile, saveAddress) == FR_OK && f_tell(&gSaveFile) == saveAddress;
-        while (success && size > 0)
-        {
-            UINT chunk = size > sizeof(sSaveBlockBuf) ? sizeof(sSaveBlockBuf) : size;
-            UINT bytesRead = 0;
-            success = f_read(&gSaveFile, sSaveBlockBuf, chunk, &bytesRead) == FR_OK && bytesRead == chunk;
-            if (success)
-            {
-                memcpy(dst, sSaveBlockBuf, chunk);
-                dst += chunk;
-                size -= chunk;
-            }
-        }
-    }
     vm_disableNestedIrqs();
-    return success;
+    return true;
 }
 
 extern "C" [[gnu::section(".ewram")]] u8 sav_readSaveByteFromFile(u32 saveAddress)
 {
     vm_enableNestedIrqs();
-    u8 saveByte;
-    if (Environment::IsIsNitroEmulator())
-    {
-        // save buffer in extended memory
-        saveByte = ISNITRO_SAVE_BUFFER[saveAddress];
-    }
-    else
-    {
-        if (g_useSlot2Save)
-        {
-            saveByte = gSaveData[saveAddress];
-        }
-        else
-        {
-            // write to file
-            f_lseek(&gSaveFile, saveAddress);
-            UINT bytesRead = 0;
-            f_read(&gSaveFile, &saveByte, 1, &bytesRead);
-        }
-    }
+    u8 saveByte = Environment::IsIsNitroEmulator()
+        ? ISNITRO_SAVE_BUFFER[saveAddress]
+        : gSaveData[saveAddress];
     vm_disableNestedIrqs();
     return saveByte;
 }
@@ -258,53 +149,22 @@ extern "C" [[gnu::section(".ewram")]] void sav_writeSaveByteToFile(u32 saveAddre
 {
     vm_enableNestedIrqs();
     if (Environment::IsIsNitroEmulator())
-    {
-        // save buffer in extended memory
         ISNITRO_SAVE_BUFFER[saveAddress] = data;
-    }
     else
-    {
-        if (g_useSlot2Save)
-        {
-            gSaveData[saveAddress] = data;
-        }
-        else
-        {
-            // write to file
-            f_lseek(&gSaveFile, saveAddress);
-            UINT bytesWritten = 0;
-            f_write(&gSaveFile, &data, 1, &bytesWritten);
-        }
-    }
+        gSaveData[saveAddress] = data;
     vm_disableNestedIrqs();
 }
 
 extern "C" [[gnu::section(".ewram")]] void sav_flushSaveFile(void)
 {
-    vm_enableNestedIrqs();
-    if (!Environment::IsIsNitroEmulator() && !g_useSlot2Save)
-    {
-        f_sync(&gSaveFile);
-    }
-    vm_disableNestedIrqs();
 }
 
 extern "C" [[gnu::section(".ewram")]] void sav_writeSaveToFile(void)
 {
     if (gGbaSaveShared.saveDataSize != 0 && !Environment::IsIsNitroEmulator())
     {
-        if (g_useSlot2Save)
-        {
-            // Slot2 mode: write only to the cartridge, nothing to the SD card.
-            sav_syncSlot2Save();
-        }
-        else
-        {
-            f_lseek(&gSaveFile, 0);
-            UINT bytesWritten = 0;
-            f_write(&gSaveFile, gSaveData, gGbaSaveShared.saveDataSize, &bytesWritten);
-            f_sync(&gSaveFile);
-        }
+        // Patch core is strictly Slot-2 cartridge save mode.
+        sav_syncSlot2Save();
     }
 
     gGbaSaveShared.saveState = GBA_SAVE_STATE_CLEAN;

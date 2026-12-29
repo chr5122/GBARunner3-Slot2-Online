@@ -5,6 +5,7 @@
 #include <libtwl/ipc/ipcFifo.h>
 #include <libtwl/ipc/ipcSync.h>
 #include <libtwl/ipc/ipcFifoSystem.h>
+#include <string.h>
 #include "gbarunner9_patch_bin.h"
 #include "gbarunner9_save_bin.h"
 #include "three.h"
@@ -13,6 +14,7 @@
 #include "runner.h"
 #include "../../../core/common/IpcChannels.h"
 #include "../../../core/common/FsIpcCommand.h"
+#include "BootUi.h"
 
 #define HANDSHAKE_PART0     0xA
 #define HANDSHAKE_PART1     0xB
@@ -76,11 +78,12 @@ static void loadSplashScreen()
     dmaCopy(runnerPal, (void*)0x05000220, runnerPalLen);
 }
 
-static bool hasSlot2GbaCart()
+static Slot2CartInfo probeSlot2GbaCart()
 {
+    Slot2CartInfo info = {};
     // DSi / 3DS have no physical Slot-2 GBA cartridge slot.
     if (isDSiMode())
-        return false;
+        return info;
 
     u16 savedExmemcnt = REG_EXMEMCNT;
     mem_setGbaCartridgeRamWait(EXMEMCNT_SLOT2_RAM_WAIT_10);
@@ -88,15 +91,57 @@ static bool hasSlot2GbaCart()
     mem_setGbaCartridgePhi(EXMEMCNT_SLOT2_PHI_LOW);
     mem_setGbaCartridgeCpu(EXMEMCNT_SLOT2_CPU_ARM9);
 
-    // Use 32-bit reads (GBA bus is 16-bit). 0xAC..0xAF = gameCode, 0xB2 = fixed 0x96.
+    // Use 32-bit reads (GBA bus is 16-bit). 0xA0..0xAB = title, 0xAC..0xAF = gameCode, 0xB2 = 0x96.
+    u32 wA0 = *(const volatile u32*)0x080000A0u;
+    u32 wA4 = *(const volatile u32*)0x080000A4u;
+    u32 wA8 = *(const volatile u32*)0x080000A8u;
     u32 wordAC = *(const volatile u32*)0x080000ACu;
     u32 wordB0 = *(const volatile u32*)0x080000B0u;
+    u32 wordBC = *(const volatile u32*)0x080000BCu;
     REG_EXMEMCNT = savedExmemcnt;
 
     if (wordAC == 0xFFFFFFFFu || wordAC == 0x00000000u)
-        return false;
+        return info;
     u8 fixed96 = (u8)((wordB0 >> 16) & 0xFFu);
-    return fixed96 == 0x96u;
+    if (fixed96 != 0x96u)
+        return info;
+
+    info.present = true;
+    u32 tWords[3] = { wA0, wA4, wA8 };
+    for (int i = 0; i < 12; ++i)
+    {
+        char c = (char)((tWords[i >> 2] >> ((i & 3) * 8)) & 0xFFu);
+        info.title[i] = (c >= 0x20 && c <= 0x7E) ? c : '\0';
+        if (info.title[i] == '\0')
+            break;
+    }
+    info.title[12] = '\0';
+    for (int i = 0; i < 4; ++i)
+    {
+        char c = (char)((wordAC >> (i * 8)) & 0xFFu);
+        info.gameCode[i] = (c >= 0x20 && c <= 0x7E) ? c : '?';
+    }
+    info.gameCode[4] = '\0';
+    info.version = (u8)(wordBC & 0xFFu);
+    constexpr char hex[] = "0123456789ABCDEF";
+    for (int i = 0; i < 4; ++i)
+    {
+        const char c = info.gameCode[i];
+        info.id[i] = ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) ? c : '_';
+    }
+    info.id[4] = hex[info.version >> 4];
+    info.id[5] = hex[info.version & 15];
+    return info;
+}
+
+static bool shouldUseDsiSd(int argc, char* argv[])
+{
+    if (!isDSiMode())
+        return false;
+    if (argc > 0 && argv && argv[0] &&
+        argv[0][0] == 'f' && argv[0][1] == 'a' && argv[0][2] == 't' && argv[0][3] == ':')
+        return false;
+    return true;
 }
 
 int main(int argc, char* argv[])
@@ -108,6 +153,43 @@ int main(int argc, char* argv[])
     initIpc();
     tryInitDldi();
 
+    // Dual-core routing (v1.6):
+    //   1. Launched with a .gba argument (argc > 1, e.g. TWiLight Menu++) -> Save core directly.
+    //   2. Launched directly (.nds, argc <= 1):
+    //      - Valid GBA cart in Slot-2 -> Dual-option menu:
+    //          [A] Boot Slot-2 Cart (Patch core)
+    //          [B] Pick SD ROM (Save core, auto Slot-2 save for matching GameID)
+    //      - No Slot-2 GBA cart -> SD .gba/.agb ROM Picker -> Save core.
+    bool usePatchCore = false;
+    char pickedRomPath[512] = {};
+    const char* finalArg0 = (argc > 0 && argv && argv[0]) ? argv[0] : "GBARunner3.nds";
+    const char* finalArg1 = nullptr;
+
+    if (argc > 1 && argv && argv[1] && argv[1][0] != '\0')
+    {
+        bootUiCheckBiosOrHalt(shouldUseDsiSd(argc, argv));
+        usePatchCore = false;
+        finalArg1 = argv[1];
+    }
+    else
+    {
+        Slot2CartInfo cart = probeSlot2GbaCart();
+        BootChoice choice = bootUiRunLauncher(
+            cart,
+            shouldUseDsiSd(argc, argv),
+            pickedRomPath,
+            sizeof(pickedRomPath));
+        if (choice == BootChoice::PatchSlot2Cart)
+        {
+            usePatchCore = true;
+        }
+        else
+        {
+            usePatchCore = false;
+            finalArg1 = pickedRomPath;
+        }
+    }
+
     mem_setVramAMapping(MEM_VRAM_AB_LCDC);
     mem_setVramBMapping(MEM_VRAM_AB_LCDC);
     mem_setVramHMapping(MEM_VRAM_H_LCDC);
@@ -115,50 +197,35 @@ int main(int argc, char* argv[])
 
     loadSplashScreen();
 
-    // Dual-core routing:
-    //   Launched with a .gba argument (argc > 1, e.g. TWiLight Menu++) -> Save core
-    //   Launched directly (.nds, argc <= 1) -> Patch core if valid GBA cart in Slot-2,
-    //                                          otherwise Save core (/rom.gba).
-    bool usePatchCore;
-    if (argc > 1 && argv && argv[1] && argv[1][0] != '\0')
-    {
-        usePatchCore = false;
-    }
-    else
-    {
-        usePatchCore = hasSlot2GbaCart();
-    }
-
     const uint8_t* coreBin  = usePatchCore ? gbarunner9_patch_bin      : gbarunner9_save_bin;
     const size_t   coreSize = usePatchCore ? gbarunner9_patch_bin_size : gbarunner9_save_bin_size;
 
     // Relocate argv into 0x02000000..0x020007FF (unused .secure area inside GBA
-    // EWRAM, strictly below gbarunner9's 0x02040000 .ewram/.ewram.bss). Because
-    // the unified bootstrap embeds both cores, its .bss ends past 0x02040000,
-    // so libnds's heap-allocated argv would otherwise be wiped by gbarunner9's
-    // crt0 before gbaRunnerMain reads argv[1].
+    // EWRAM, strictly below gbarunner9's 0x02040000 .ewram/.ewram.bss).
     int safeArgc = 0;
     char** safeArgv = nullptr;
-    if (argc > 0 && argv)
     {
-        constexpr int MAX_SAFE_ARGS = 4;
-        char** dstArgv = reinterpret_cast<char**>(0x02000000);
-        char* dstStr = reinterpret_cast<char*>(0x02000000 + MAX_SAFE_ARGS * sizeof(char*));
-        char* dstEnd = reinterpret_cast<char*>(0x02000800);
-        int count = argc < MAX_SAFE_ARGS ? argc : MAX_SAFE_ARGS;
-        for (int i = 0; i < count; ++i)
+        auto* args = reinterpret_cast<BootArguments*>(kBootArgsAddress);
+        char** dstArgv = args->argv;
+        args->magic = kBootArgsMagic;
+        bootUiGetNetwork(args->wifi);
+        char* dstStr = reinterpret_cast<char*>(args + 1);
+        char* dstEnd = reinterpret_cast<char*>(kBootArgsAddress + kBootArgsBytes);
+        // Preserve the complete ROM path. A truncated path could select another save.
+        const size_t pathBytes = finalArg1 ? strlen(finalArg1) + 1 : 0;
+        if (pathBytes >= static_cast<size_t>(dstEnd - dstStr))
+            return 1;
+        dstArgv[0] = dstStr;
+        while (*finalArg0 && dstStr < dstEnd - pathBytes - 1)
+            *dstStr++ = *finalArg0++;
+        *dstStr++ = 0;
+        int count = finalArg1 ? 2 : 1;
+        if (finalArg1)
         {
-            if (!argv[i] || dstStr >= dstEnd)
-            {
-                dstArgv[i] = nullptr;
-                continue;
-            }
-            dstArgv[i] = dstStr;
-            const char* src = argv[i];
-            while (*src && dstStr < dstEnd - 1)
-                *dstStr++ = *src++;
-            *dstStr++ = '\0';
+            dstArgv[1] = dstStr;
+            memcpy(dstStr, finalArg1, pathBytes);
         }
+        dstArgv[count] = nullptr;
         safeArgc = count;
         safeArgv = dstArgv;
     }

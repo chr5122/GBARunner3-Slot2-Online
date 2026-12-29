@@ -18,8 +18,8 @@ endif
 
 # These set the information text in the nds file
 GAME_TITLE     := GBARunner 3 Online
-GAME_SUBTITLE1 := By Gericom
-GAME_SUBTITLE2 :=
+GAME_SUBTITLE1 := Dual-Core + Picker
+GAME_SUBTITLE2 := By Gericom
 
 include $(DEVKITARM)/ds_rules
 

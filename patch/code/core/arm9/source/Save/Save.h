@@ -9,7 +9,6 @@
 #define ISNITRO_SAVE_BUFFER_SIZE    (128 * 1024)
 
 extern u8 gSaveData[SAVE_DATA_SIZE];
-extern FIL gSaveFile;
 extern gba_save_shared_t gGbaSaveShared;
 
 extern u32 emu_vblankIrqSkipSaveCheckInstruction;

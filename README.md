@@ -1,25 +1,25 @@
-# GBARunner3 v1.5.8 · 卡带汉化与联机 / Slot-2 & Online
+# GBARunner3 Slot2 Online · v1.6 预发布 / Pre-release
 
-**[下载 v1.5.8 固件](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.5.8/GBARunner3_v1.5.8.nds)** · [全部附件与校验值](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.8) · [English](#english) · [版本沿革](#版本沿革) · [开发文档](docs/README.md)
+**[主程序 / Download NDS](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6.nds)** · [游戏配置 / Profiles](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6_configs.zip) · [版本说明与校验 / Release](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.6) · [稳定版 v1.5.8](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.8) · [English](#english) · [版本沿革](#版本沿革) · [开发文档](docs/README.md)
 
-这是基于 Gericom 的 GBARunner3 和卧看微尘（Wokann）的 Slot-2 改进开发的社区分支，由 chr5122 维护。支持在 DS Lite 上用实体 GBA 卡带加载汉化补丁，也可以从 SD 卡启动游戏。兼容的游戏可通过掌机内置 Wi-Fi 面对面联机或连接公网中继。
+本社区分支由 [chr5122](https://github.com/chr5122) 开发和维护，基于 Gericom 的 GBARunner3 和卧看微尘（Wokann）的 Slot-2 项目。支持实体卡带运行时加载补丁、从 SD 卡选游戏，以及通过掌机内置 Wi-Fi 面对面或公网联机。
 
-**v1.5.8 默认关闭联机。** 需要联机时按 L + R + X 或 L + R + Y，结束后再按一次同一组合键，红框表示关闭。本地搜索增加 11、1、6 信道轮询，可配合 Link Mini v0.6.0 加入 Switch 创建的交换房间。[本版发布说明](RELEASE_NOTES.md)
+**v1.6 新增中英文启动菜单。** 直接打开 `.nds` 即可选游戏、备份支持的卡带存档，或在下屏设置显示屏和联机方式。按 SELECT 切换语言，按 X 进入设置。[查看本版改动与测试范围](RELEASE_NOTES.md)
 
 ## 选择启动方式
 
 | 你想做什么 | 如何启动 | 游戏和存档从哪里读取 |
 | --- | --- | --- |
-| 在 DS / DS Lite 上玩实体卡带 | 插好 Slot-2 卡带，在烧录卡菜单直接打开 `.nds` | **Patch** 读取卡带和卡带存档。有匹配补丁时加载汉化，缺少补丁时运行原版 |
-| 玩 SD 上的游戏，包括 DSi / 3DS | 在 TWiLight Menu++ 里选择 `.gba`，让菜单把路径传给运行器 | **Save** 读取 SD 上的 ROM。默认优先使用游戏代码匹配的 Slot-2 卡带存档，否则使用 SD 的 `.sav` |
-| 不插卡直接打开运行器 | 将游戏放在 SD 根目录并命名为 `rom.gba`，再打开 `.nds` | **Save** 读取 `/rom.gba` 和对应的 SD 存档 |
+| 玩 DS / DS Lite 上的实体卡带 | 插入 Slot-2 卡带，直接运行 `.nds`，按 A | Patch 内核读取卡带和卡带存档。匹配的补丁会在运行时加载 |
+| 从 SD 卡选游戏 | 插卡时按 B，无卡时自动打开列表。用方向键选择，按 A 打开 | Save 内核读取 SD 上的 `.gba` 或 `.agb`，无需改名。默认优先使用匹配的卡带存档，否则使用 SD 上的 `.sav` |
+| 用 TWiLight Menu++ 直接打开游戏 | 选择 `.gba`，菜单传入路径时会跳过启动器 | 使用 Save 内核，存档规则同上 |
 
-> **先备份存档。** 使用 Save 内核时，插着匹配的实体卡带也可能写入卡带。需要只用 SD 存档时，请在关机状态下取出卡带后再启动。请自行准备 BIOS、游戏和补丁。
+> **先备份存档。** 只想用 SD 存档，请关机取出 GBA 卡带后再启动。卡带菜单按 Y 查看备份选项，备份保存在 `/_gba/backups/`。保存或备份期间请勿断电、拔卡。
 
 ### 安装与汉化
 
-1. 将自己的 GBA BIOS 放到 `/_gba/bios.bin`。需要游戏专用配置时，从 [configs](patch/configs/) 复制相应的 JSON 到 `/_gba/configs/`。
-2. **卡带模式**可以从烧录卡任意目录启动 `.nds`。把兼容的 `.patch` 放到 `/_gba/titles/`，文件名按游戏代码和修订号对应，例如日版红宝石初版用 `AXVJ00.patch`。首次加载会生成缓存。损坏或不可读的补丁会中止加载。
+1. 将主程序放在存储卡上。自备 16 KiB 的 GBA BIOS，放在 `/_gba/bios.bin`。三代宝可梦常用配置已内置。需要其他配置时，解压[配置包](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6_configs.zip)，将缺少的 JSON 合并到 `/_gba/configs/`。从 v1.5.8 升级可只换主程序。
+2. 自备的卡带补丁放到 `/_gba/titles/`，文件名按游戏代码和修订号对应，例如日版红宝石初版用 `AXVJ00.patch`。公开下载不含汉化补丁、游戏、存档或 BIOS。
 3. **TWiLight Menu++** 用户先备份原运行器，再将下载的文件改名为 `GBARunner3.nds`，放到 `/_nds/TWiLightMenu/emulators/`。从菜单选择已经准备好的 `.gba`。
 
 制作卡带补丁请看 [桌面工具说明](docs/TOOLS.md) · [macOS Apple 芯片](slot2patch_tool_v2/release/slot2patch工具_mac_arm64.zip?raw=true) · [Windows x64](slot2patch_tool_v2/release/slot2patch工具_windows_x64.zip?raw=true)
@@ -34,7 +34,7 @@
 
 - **NDSL 与 Switch**　使用 [Link Mini v0.6.0](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.6.0) 和本地模式。火红／叶绿用绿框，任一端都能当组长。红宝石／蓝宝石用青框，先让 Switch 火红／叶绿当组长。板子自动识别模式。[首次安装](https://github.com/chr5122/GBR3-Link-Mini/blob/v0.6.0/INSTALL.md) · [配对步骤与实测版本](docs/ONLINE.md#switch)
 - **面对面**　两台选择相同的联机方式，再进入游戏内对应的柜台。红宝石和蓝宝石使用虚拟连接线。
-- **公网**　两台分别把 [wifi.ini.example](wifi.ini.example) 复制为 `/_gba/wifi.ini`，填写各自的热点名称和相同的中继 IPv4、UDP 端口及房间号。`online=1` 预选公网，按 X 或 Y 的组合键后才开始连接。[联机设置与中继搭建](docs/ONLINE.md)
+- **公网**　选 Wi-Fi，搜索开放热点或填写 SSID，设置相同的中继和房号。可先运行「网络自检」。进入游戏后再用组合键开启联机。首次保存热点会自动创建 `/_gba/wifi.ini`。[设置与自建中继](docs/ONLINE.md)
 - **Celio**　通过 [Celio Bridge](celio-bridge/) 接入 Celio 房间。桥接使用虚拟连接线，已有 v1.4 实机交换记录，对战仍在测试。两台 GBR3 直接联机无需额外运行这个桥接程序。
 
 ## 版本沿革
@@ -51,28 +51,31 @@
 | **v1.5.4 · 无线联机** | 减少本地与公网 RFU 等待，新增 REL1 本地重传，配套 ESP32-S3 桥接 | [正式版](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.4) · [Link Mini](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.4.0) |
 | **v1.5.5 · 联机修复** | 修复连接线配对和误超时，改进无线重发及卡带存档时的画面表现 | [正式版](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.5) |
 | **v1.5.8 · 按需启用 Wi-Fi** | 本地无线和连接线自动扫频，适配 Switch 当组长 | [下载](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.8) · [Link Mini](https://github.com/chr5122/GBR3-Link-Mini/releases/tag/v0.6.0) |
+| **v1.6 · 预发布** | 双语启动菜单、SD 游戏列表、卡带备份、热点搜索和多版本联机识别 | [预发布说明](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.6) |
 
 [逐项改动](docs/CHANGE_INDEX.md) · [完整更新日志](CHANGELOG.md) · [架构](docs/ARCHITECTURE.md) · [编译](docs/BUILD.md) · [反馈问题](https://github.com/chr5122/GBARunner3-Slot2-Online/issues)
 
 ## English
 
-This unofficial GBARunner3 fork combines Slot-2 cartridge patches, SD ROM loading and multiplayer over the console’s built-in Wi-Fi. **[Download the single v1.5.8 executable](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.5.8/GBARunner3_v1.5.8.nds)** or [get the source, checksums and relay](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.8).
+[chr5122](https://github.com/chr5122) develops and maintains this community fork of Gericom’s GBARunner3 with Wokann’s Slot-2 work. **[Download v1.6 pre-release](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6.nds)** or [stay on stable v1.5.8](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/tag/v1.5.8).
 
-Back up your saves and supply your own GBA BIOS at `/_gba/bios.bin`. Copy any required [game profiles](save/configs/) to `/_gba/configs/`.
+Back up your saves and supply your own 16 KiB GBA BIOS at `/_gba/bios.bin`. Copy missing [profiles](https://github.com/chr5122/GBARunner3-Slot2-Online/releases/download/v1.6/GBARunner3_v1.6_configs.zip) to `/_gba/configs/`. Games and translation patches are not included. Launch the NDS file and press SELECT for English.
 
-- **Retail cartridge on DS / DS Lite** — Launch the `.nds` directly with a valid Slot-2 cartridge inserted. The Patch core uses the cartridge save. An optional `/_gba/titles/<game code><revision>.patch` applies a translation. Missing patches allow normal play. Invalid patches stop loading.
-- **SD ROM** — Back up the existing emulator, then install the file as `/_nds/TWiLightMenu/emulators/GBARunner3.nds`. Selecting a `.gba` in TWiLight Menu++ starts the Save core. By default it uses a matching cartridge save when available, otherwise an SD `.sav`. Direct launch without a cartridge uses `/rom.gba`.
+- **Retail cartridge on DS / DS Lite** — Press A to start or Y for supported cartridge backup options. Optional cartridge patches go in `/_gba/titles/`.
+- **SD game** — Press B with a cartridge inserted. Without a cartridge the file browser opens automatically. TWiLight Menu++ can still pass a game path directly. The Save core prefers a matching cartridge save. Power off and remove the cartridge first if you want to use only the SD save.
 - **DS Lite to Switch** — [Set up Link Mini v0.6.0](https://github.com/chr5122/GBR3-Link-Mini/blob/v0.6.0/INSTALL.md#english) and choose local mode. Either side can host FireRed / LeafGreen trades with L + R + X. For Ruby / Sapphire, let Switch host first and use L + R + Y on DS Lite. Mini detects the mode automatically. Two DS handhelds can play directly without the board.
-- **Multiplayer** — The radio starts off. Repeat the active shortcut to turn it off after leaving the room. Use `L + R + X` for Wireless Adapter, `L + R + Y` for Virtual Link Cable and `L + R + Select` for Local / Online. For online play, copy [the template](wifi.ini.example) to `/_gba/wifi.ini` and use the same relay IPv4, port and room on both consoles. See [relay setup](docs/ONLINE.md#english) and the optional [Celio bridge](celio-bridge/).
+- **Multiplayer** — The radio starts off. Repeat the active shortcut to turn it off after leaving the room. Use `L + R + X` for Wireless Adapter, `L + R + Y` for Virtual Link Cable and `L + R + Select` for Local / Online. Press X in the launcher to select Wi-Fi, scan for an open hotspot and run the network test. Use the same relay and room on both consoles. See [relay setup](docs/ONLINE.md#english) and the optional [Celio bridge](celio-bridge/).
 
 The [v1.1 single-player builds](releases/v1.1/) addressed audio pops during scene changes, cave lighting glitches in Pokémon Emerald and soft reset issues. Local wireless arrived in v1.2, Virtual Link Cable in v1.3 and online relay play in v1.4. The [change index](docs/CHANGE_INDEX.md) links to the original test reports.
 
-See the [v1.5.8 release notes](RELEASE_NOTES.md) for Wi-Fi power control, channel scanning and hardware test scope. See the [v1.5 notes](docs/archive/RELEASE_NOTES_v1.5.md) for boot and save behavior.
+See the [v1.6 release notes](RELEASE_NOTES.md) for test coverage and the [v1.5.8 release notes](docs/archive/RELEASE_NOTES_v1.5.8.md) for Wi-Fi power control, channel scanning and hardware test scope. See the [v1.5 notes](docs/archive/RELEASE_NOTES_v1.5.md) for boot and save behavior.
 
 ## 致谢 / Credits
 
 [Gericom / GBARunner3](https://github.com/Gericom/GBARunner3) · [卧看微尘 Wokann / Slot-2](https://github.com/Wokann/GBARunner3) · [PatchToolForGbaR3](https://github.com/Wokann/PatchToolForGbaR3) · [BlocksDS DSWifi / MIT](patch/code/core/arm7/source/Wireless/LICENSE_DSWIFI.txt) · [来源和授权说明 / Notices](NOTICE.md)
 
-[chr5122 / 社区版维护与联机开发](https://github.com/chr5122) · [GB-Link / Switch 桥接上游](https://github.com/GB-Link/GB-Link-Switch-LDN)
+[Shinygati / 多版本指纹识别与扫描 · Fingerprint scanner](https://github.com/ColtinDS/GBARunner-3-Celio/commit/b0125966) · [GB-Link / Switch 桥接上游](https://github.com/GB-Link/GB-Link-Switch-LDN)
 
-感谢 Coltin 协助 Celio 与 GB-Link 实机交换测试。Thanks to Coltin for testing trades with physical GB-Link hardware.
+感谢 Coltin 使用 GBA 和 GB-Link 协助跨平台交换实测。感谢所有参与测试和反馈问题的玩家。
+
+Thanks to Coltin for testing cross-platform trades with GBA and GB-Link hardware, and to everyone who tested the project and reported issues.

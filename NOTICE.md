@@ -7,3 +7,9 @@
 
 上游：https://github.com/Wokann/GBARunner3
 提交：f8ac25cc8c79ec5a4c624cbd94eeed9e2d1842c9
+
+## v1.6
+
+- 虚拟连接线的指令指纹表和重定位扫描方法改编自 Shinygati 的[原始提交 b0125966](https://github.com/ColtinDS/GBARunner-3-Celio/commit/b0125966)。两个内核均保留来源注释。
+- 启动菜单使用 ChaN 的 [FatFs R0.13c](patch/code/bootstrap/arm9/source/fat/ff.c)。原始版权与许可声明保留在源文件中。
+- 掌机无线初始化参考 [BlocksDS DSWifi](patch/code/core/arm7/source/Wireless/LICENSE_DSWIFI.txt)。

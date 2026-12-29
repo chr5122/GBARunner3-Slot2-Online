@@ -13,7 +13,6 @@
 #define KEY_DISPLAY_SETTINGS_GBA_COLOR_CORRECTION   "gbaColorCorrection"
 #define KEY_DISPLAY_SETTINGS_GBA_DISPLAY_GAMMA      "gbaDisplayGamma"
 #define KEY_DISPLAY_SETTINGS_GBA_SCREEN_BRIGHTNESS  "gbaScreenBrightness"
-#define KEY_DISPLAY_SETTINGS_ENABLE_CENTER_AND_MASK "enableCenterAndMask"
 #define KEY_DISPLAY_SETTINGS_CENTER_OFFSET_X        "centerOffsetX"
 #define KEY_DISPLAY_SETTINGS_CENTER_OFFSET_Y        "centerOffsetY"
 #define KEY_DISPLAY_SETTINGS_MASK_WIDTH             "maskWidth"
@@ -164,7 +163,6 @@ static void readDisplaySettings(const JsonObjectConst& json, DisplaySettings& di
             DISPLAY_SETTINGS_GBA_SCREEN_BRIGHTNESS_MIN, DISPLAY_SETTINGS_GBA_SCREEN_BRIGHTNESS_MAX);
     }
 
-    readBoolSetting(json[KEY_DISPLAY_SETTINGS_ENABLE_CENTER_AND_MASK], displaySettings.enableCenterAndMask);
     displaySettings.centerOffsetX
         = json[KEY_DISPLAY_SETTINGS_CENTER_OFFSET_X] | displaySettings.centerOffsetX;
     displaySettings.centerOffsetY

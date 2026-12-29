@@ -12,7 +12,7 @@
 | 火红／叶绿 | Switch | L + R + X 绿框，在无线俱乐部加入对方 |
 | 红宝石／蓝宝石 | Switch | L + R + Y 青框，去连接线柜台，进房后在交换桌旁坐下 |
 
-三种组合的实机交换记录来自 **GBARunner3 v1.5.7 测试版 + Link Mini v0.6.0**。v1.5.8 保留扫频，新增按需开关 Wi-Fi。请先备份，再核对双方队伍。等双方保存完毕、正常退房后再关闭联机。对战尚未实机验证。
+三种组合的实机交换记录来自 **GBARunner3 v1.5.7 测试版 + Link Mini v0.6.0**。v1.6 的 Switch 实机交换尚待复测。请先备份，再核对双方队伍。等双方保存完毕、正常退房后再关闭联机。对战尚未实机验证。
 
 搜不到时请确认掌机没有选中公网模式。板子串口的 `NATIVE_AUTO idle` 表示正在等待房间，`auto->fwd` 表示掌机组长，`auto->rev` 表示 Switch 组长，`rev->cable` 表示识别到虚拟连接线。
 
@@ -34,7 +34,9 @@
 
 ## 公网配置
 
-将 [wifi.ini.example](../wifi.ini.example) 另存为 SD 卡上的 `/_gba/wifi.ini`，用简短的 ASCII 文本保留以下五行。配置读取上限为 255 字节。
+v1.6 直接打开主程序，按 X 或点下屏，选择 Wi-Fi。搜索开放热点或手动输入 SSID。首次保存会创建 `/_gba/wifi.ini`，默认使用公益中继。按 R 或点「网络自检」检查热点、地址、网关和中继。自检成功仅表示中继可达。双方约好房间号，选择「修改房间」后按 START 保存。使用公益中继时可扫描二维码进入大厅。选择面对面时，这些控件会变灰。
+
+自建中继可将 [wifi.ini.example](../wifi.ini.example) 另存为 `/_gba/wifi.ini` 并替换示例值。v1.6 支持等号两侧的空格，文件上限 8191 字节，注释用井号或分号另起一行。端口范围为 1–65535，房号范围为 1–999999。v1.5.8 及更早的版本建议将关键设置保留在前 255 字节。
 
 ```ini
 online=1
@@ -60,7 +62,11 @@ python3 relay/gbr3_relay.py --host 0.0.0.0 --port 37373
 
 单独下载发布附件时，在脚本目录运行 `python3 gbr3_relay.py --port 37373`。临时排查可加 `-v`，分享日志前请遮盖网络地址和房间号。
 
+此处提供独立 UDP 中继。v1.6 自检包通过限速检查后直接回显，不会创建房间。旧版中继需要单独升级才能获得此行为。网页大厅需另行部署。RS4 多人聚合仅为中继端功能，当前发布的掌机端仍按双人使用。
+
 ## 验证范围
+
+v1.6 的本地和模拟公网测试覆盖了进房及虚拟连接线单包丢失后的同步。无线模式尚未验证完整互动和交换。详见[本次测试说明](../RELEASE_NOTES.md)。
 
 [v1.4](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.4) 记录了 NDSL 与 3DS 跨网交换。[v1.5](archive/RELEASE_NOTES_v1.5.md) 延续这套联机功能，发布记录重点验证 NDSL 双内核启动和存档。[Celio](../celio-bridge/README.md) 另有 v1.4 实机测试记录，使用 `L + R + Y`。报告问题时请写明固件、主机、游戏修订号、联机方式、主客顺序和双方最后正常的画面。
 
@@ -68,6 +74,6 @@ python3 relay/gbr3_relay.py --host 0.0.0.0 --port 37373
 
 Wi-Fi starts off. Press L + R + X (Wireless Adapter) or L + R + Y (Virtual Link Cable) to start and repeat after leaving to turn it off. L + R + Select switches local and online modes. [Link Mini v0.6.0](https://github.com/chr5122/GBR3-Link-Mini/tree/v0.6.0) detects the host automatically. The three Switch trade setups were tested on hardware with the v1.5.7 handheld test build.
 
-For nearby play, choose the same adapter on both systems and use the corresponding in-game counter. For online play, copy [wifi.ini.example](../wifi.ini.example) to `/_gba/wifi.ini`. Enter each console’s own 2.4 GHz hotspot name and the same numeric relay IPv4 address, UDP port and room number. Use an isolated temporary open hotspot for testing. Set `online=0` to start locally.
+For nearby play, choose the same adapter on both systems and use the corresponding in-game counter. For online play, launch v1.6 directly, press X, choose Wi-Fi and scan for an open hotspot. Save the SSID, choose a room and run the network test. A successful test confirms relay reachability only. For a custom relay, copy [wifi.ini.example](../wifi.ini.example) to `/_gba/wifi.ini`. Enter each console’s own 2.4 GHz hotspot name and the same numeric relay IPv4 address, UDP port and room number. Use an isolated temporary open hotspot for testing. Set `online=0` to start locally.
 
 From the repository root, run `python3 relay/gbr3_relay.py --port 37373` on a reachable host. Allow inbound UDP on the selected port. Magenta indicates scanning, orange association, yellow DHCP/ARP, white relay handshake, and green or cyan adapter readiness. See [Celio](../celio-bridge/) for connecting to a Celio room.

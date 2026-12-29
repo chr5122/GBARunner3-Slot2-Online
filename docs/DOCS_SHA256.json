@@ -1,11 +1,11 @@
 {
-  "date": "2026-12-24",
+  "date": "2026-12-29",
   "scope": "SHA-256 of the listed navigation documents. Paths are relative to the repository root.",
   "sha256": {
-    "README.md": "5d78bad4f9d41212238f63e445c7b469817a7f3b0d9898f86f7db8c578163172",
-    "docs/ARCHITECTURE.md": "521f5390b631d0ac7917042f094116d886e3b83e95a19267b8888be1e84c5d64",
-    "docs/BUILD.md": "295661198235a1584c997e86a99f0733829562df66c9b428a0a213c96d04b26b",
-    "docs/CHANGE_INDEX.md": "0eb9cd0880bc2af039c941d872e4d2f3a6f6c5e698c4eaeae3376207e7628ddb",
+    "README.md": "ba678bd8e94e608498c1d77dbd3539367ba5711c036b352759ac58770b7bf4b9",
+    "docs/ARCHITECTURE.md": "5c6cb196117097e28d7a1c6bdaea905ba3a1daa51b68900661e3b7ba3218583a",
+    "docs/BUILD.md": "b5ae4bbdb14c2b30075efbe43e19068a2072aefc8319b53320ad34e5640dddaa",
+    "docs/CHANGE_INDEX.md": "bb91013179b36a165a20959ac33ff0a44eb8093b3222242ea91c645b5efe51fc",
     "docs/FILE_ORGANIZATION.md": "eeb0484327fe466442fff946912b5d268fd422acfb93417eb2357c83acefe922",
     "docs/HISTORY_D2_README.md": "0dde15433874b21f1b13590c97fd70c9d1a267fa77ed09803808b0f37e537b24",
     "docs/PATCH.md": "f84b414a4bc0138f400221e05fb99c1d02cb834807a5497e0497e07957c4526c",
@@ -24,16 +24,17 @@
     "docs/archive/early-review/audio_a17/README.md": "fd0dc416b5cf78b20f595417417837dc4b8d54885908ee64a3602fe16f9b606d",
     "docs/archive/early-review/h1_sr2_mainline/README.md": "5e971efe7c777b8df04e7047224dbb57b0593c7e6f3f378814f14c086f6c1335",
     "releases/v1.1/README.md": "f42f5de9308325d375a453eee684ba378cded2698cd345aaac0331dc6ff4bc3d",
-    "docs/README.md": "80d4a6426b6d2e7ed45602e2deaefd00ce8a7fe8cab458d540d46dedfec718d9",
-    "docs/ONLINE.md": "caa87bf0dbc34627d741f45f82a9507832ba4c7a75c1b31ec206fcf0362858aa",
-    "releases/README.md": "e700383f5281f6a4213912d7dc94a3aa1725a7395dc2b5932a57c2ca23c82ff0",
-    "CHANGELOG.md": "e989cfcf8292d074f3e8afcef03da6da6bab74e77fe40bbe52faac22113c0f9c",
-    "RELEASE_NOTES.md": "59f98fd1434b706fb84003dc1311418121f368de187d4ed4ca34b25b4bbc0a8c",
-    "NOTICE.md": "36c63c9cabe28dc1cd8473bc9f0f41abc9a6c0e8787bb95a6b1f019bf32d9a5e",
+    "docs/README.md": "eb963b9ce51784dce20e18675c4d52a4e4a2562e2c81a5cd1c7f600151f9ba79",
+    "docs/ONLINE.md": "fc12a67c0f6e295fda00445f1bc89e83030002735b89c7ee6ff8f125eb372540",
+    "releases/README.md": "7476051e6263bdc930e4e3d28bbf456c8c31c88b7fc4d4f09b63c93f6a10433c",
+    "CHANGELOG.md": "c9cb6b2f8369846c241c8361748c13ad41671ecee6358a748bb656cdafb87572",
+    "RELEASE_NOTES.md": "ccc4a7b59cc3e09d44672bd1baa731d36a50019d1d568788705cb217156e60c4",
+    "NOTICE.md": "37ff85fe924a2341b9daf21bc68806a11662bbd3e579a1f3e39925e433fe34ad",
     "celio-bridge/README.md": "a8cf163cfa46ef948c699fefbb3392fe7f0a0d00bc9d92293ba340471906c94b",
     "slot2patch_tool_v2/README.md": "73a565c381971a47f45ac9e73720744974fc209f6bebf8a3666181391ae94ae0",
     "docs/archive/RELEASE_NOTES_v1.5.md": "888589f68c57fd703fd14b94c475d96c29e03f3c2e2d138da4914ed138419736",
     "docs/archive/RELEASE_NOTES_v1.5.4.md": "a2d0797707ac3a152c119fbaacad7d0a3b2133476bd6f5312e3229379071cff1",
-    "docs/archive/RELEASE_NOTES_v1.5.5.md": "7c23cc61bf98c1fe46f104413a53c161442fa383fb1113803c5b1fa78f41efdc"
+    "docs/archive/RELEASE_NOTES_v1.5.5.md": "7c23cc61bf98c1fe46f104413a53c161442fa383fb1113803c5b1fa78f41efdc",
+    "docs/archive/RELEASE_NOTES_v1.5.8.md": "59f98fd1434b706fb84003dc1311418121f368de187d4ed4ca34b25b4bbc0a8c"
   }
 }

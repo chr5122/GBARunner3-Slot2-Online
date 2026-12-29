@@ -17,6 +17,7 @@
 #include <string.h>
 #include "cp15.h"
 #include "Fat/ff.h"
+#include "BootNetwork.h"
 #include "VirtualMachine/VirtualMachine.h"
 #include "Emulator/IoRegisters.h"
 #include "Core/Environment.h"
@@ -121,13 +122,25 @@ static bool mountDsiSd()
 
 // mountAgbSemihosting unused in patch build
 
+[[gnu::section(".ewram"), gnu::noinline, gnu::optimize("Os")]]
 static void loadGbaBios()
 {
     memset(&gFile, 0, sizeof(gFile));
-    f_open(&gFile, BIOS_FILE_PATH, FA_OPEN_EXISTING | FA_READ);
-    UINT br;
-    f_read(&gFile, gGbaBios, 16 * 1024, &br);
-    f_close(&gFile);
+    UINT br = 0;
+    bool ok = (f_open(&gFile, BIOS_FILE_PATH, FA_OPEN_EXISTING | FA_READ) == FR_OK);
+    if (ok)
+    {
+        ok = (f_size(&gFile) == 16u * 1024u) &&
+             (f_read(&gFile, gGbaBios, 16u * 1024u, &br) == FR_OK) &&
+             (br == 16u * 1024u);
+        if (f_close(&gFile) != FR_OK)
+            ok = false;
+    }
+    if (!ok)
+    {
+        GFX_PLTT_BG_MAIN[0] = 0x1F;
+        while (1);
+    }
 }
 
 static constexpr auto sBiosRelocations = std::to_array<u16>
@@ -414,71 +427,72 @@ static void setupArm9Clock()
 }
 
 
-[[gnu::noinline, gnu::optimize("Os")]] static void loadWifiIni()
+[[gnu::noinline, gnu::optimize("Os")]] static void loadBootNetwork(char** argv)
 {
-    FIL f;
-    memset(&f, 0, sizeof(f));
-    if (f_open(&f, "/_gba/wifi.ini", FA_OPEN_EXISTING | FA_READ) != FR_OK)
-        return;
-    char buf[256];
-    UINT br = 0;
-    f_read(&f, buf, sizeof(buf) - 1, &br);
-    f_close(&f);
-    buf[br] = 0;
-
-    bool onl = false;
-    char ssid[32];
-    u16 ssidLen = 0;
-    u32 serverIp = 0;
-    u16 port = 37373;
-    u32 room = 1234;
-
-    char* p = buf;
-    while (*p)
+    const auto* args = reinterpret_cast<const BootArguments*>(kBootArgsAddress);
+    if (argv == args->argv && args->magic == kBootArgsMagic)
     {
-        while (*p == ' ' || *p == 13 || *p == 10 || *p == 9) ++p;
-        char* line = p;
-        while (*p && *p != 13 && *p != 10) ++p;
-        if (*p) *p++ = 0;
-        char* eq = line;
-        while (*eq && *eq != '=') ++eq;
-        if (*eq != '=') continue;
-        ++eq;
-        while (*eq == ' ' || *eq == 9) ++eq;
-        if (line[0] == 'o' && line[1] == 'n')
-            onl = (eq[0] == '1');
-        else if (line[0] == 's' && line[1] == 's')
+        const auto& wifi = args->wifi;
+        if (wifi.length && wifi.length <= sizeof(wifi.ssid) && wifi.ip && wifi.port && wifi.room)
+            rfu_setOnlineConfig(wifi.ssid, wifi.length, wifi.ip, wifi.port, wifi.room, wifi.online);
+        return;
+    }
+
+}
+
+[[gnu::section(".perf.rodata")]]
+static const u32 kGen3JitOpcodes[8] = {
+    0xE129F000u, 0xE129F000u, 0xE14F0000u, 0xE10F3000u,
+    0xE129F003u, 0xE10F3000u, 0xE129F003u, 0xE169F000u
+};
+
+[[gnu::section(".perf.rodata")]]
+static const u16 kGen3JitOffsets[3][8] = {
+    { 0x0208u, 0x0214u, 0x0258u, 0x034Cu, 0x0358u, 0x0378u, 0x0384u, 0x0394u }, // FRLG & Emerald (all 21 retail)
+    { 0x00D4u, 0x00E0u, 0x011Cu, 0x01F0u, 0x01FCu, 0x021Cu, 0x0228u, 0x0238u }, // Ruby/Sapphire JP & US
+    { 0x0208u, 0x0214u, 0x0250u, 0x0324u, 0x0330u, 0x0350u, 0x035Cu, 0x036Cu }, // Ruby/Sapphire EU
+};
+
+[[gnu::section(".ewram"), gnu::noinline, gnu::optimize("Os")]]
+static void applyEmbeddedGen3Settings()
+{
+    const u32 pfx = gRomHeader.gameCode & 0x00FFFFFFu;
+    if (pfx != 0x00565841u /* AXV */ && pfx != 0x00505841u /* AXP */ &&
+        pfx != 0x00455042u /* BPE */ && pfx != 0x00525042u /* BPR */ &&
+        pfx != 0x00475042u /* BPG */)
+        return;
+
+    auto& runSettings = gAppSettingsService.GetAppSettings().runSettings;
+    if (runSettings.jitPatchAddressCount != 0)
+        return;
+
+    const u32* rom = reinterpret_cast<const u32*>(ROM_LINEAR_DS_ADDRESS);
+    for (u32 t = 0; t < 3; ++t)
+    {
+        bool match = true;
+        for (u32 i = 0; i < 8; ++i)
         {
-            ssidLen = 0;
-            while (eq[ssidLen] && ssidLen < 32) { ssid[ssidLen] = eq[ssidLen]; ++ssidLen; }
-            while (ssidLen > 0 && (ssid[ssidLen - 1] == ' ' || ssid[ssidLen - 1] == 9)) --ssidLen;
-        }
-        else if (line[0] == 's' && line[1] == 'e')
-        {
-            u32 oct[4] = {0,0,0,0};
-            int oi = 0;
-            for (const char* q = eq; *q && oi < 4; ++q)
+            if (rom[kGen3JitOffsets[t][i] >> 2] != kGen3JitOpcodes[i])
             {
-                if (*q >= '0' && *q <= '9') oct[oi] = oct[oi] * 10 + (u32)(*q - '0');
-                else if (*q == '.') ++oi;
+                match = false;
+                break;
             }
-            if (oi == 3)
-                serverIp = (oct[0] & 0xFFu) | ((oct[1] & 0xFFu) << 8) | ((oct[2] & 0xFFu) << 16) | ((oct[3] & 0xFFu) << 24);
         }
-        else if (line[0] == 'p' || line[0] == 'r')
+        if (match)
         {
-            u32 v = 0;
-            for (const char* q = eq; *q >= '0' && *q <= '9'; ++q) v = v * 10 + (u32)(*q - '0');
-            if (line[0] == 'p') port = (u16)v;
-            else room = v;
+            runSettings.jitPatchAddresses = std::make_unique<u32[]>(8);
+            for (u32 i = 0; i < 8; ++i)
+                runSettings.jitPatchAddresses[i] = ROM_LINEAR_GBA_ADDRESS + kGen3JitOffsets[t][i];
+            runSettings.jitPatchAddressCount = 8;
+            return;
         }
     }
-    if (ssidLen && serverIp)
-        rfu_setOnlineConfig(ssid, ssidLen, serverIp, port, room, onl);
 }
 
 static void loadGameSpecificSettings()
 {
+    applyEmbeddedGen3Settings();
+
     auto path = std::make_unique<char[]>(128);
     mini_snprintf(path.get(), 128, GAME_SETTINGS_FILE_PATH_FORMAT,
         gRomHeader.gameCode & 0xFF, (gRomHeader.gameCode >> 8) & 0xFF,
@@ -618,7 +632,7 @@ extern "C" void gbaRunnerMain(int argc, char* argv[])
         romExtension[4] = '\0';
     }
     loadGameSpecificSettings();
-    loadWifiIni();
+    loadBootNetwork(argv);
     handleSave(romPath);
     if (!g_useSlot2Save) x1Stop(X1_SD_SAVE_FALLBACK);
     SelfModifyingPatches().ApplyPatches(gAppSettingsService.GetAppSettings().runSettings);
@@ -630,10 +644,7 @@ extern "C" void gbaRunnerMain(int argc, char* argv[])
 
     const auto& displaySettings = gAppSettingsService.GetAppSettings().displaySettings;
     gGbaDisplayConfigurationService.ApplyDisplaySettings(displaySettings);
-    if (displaySettings.enableCenterAndMask)
-    {
-        gGbaBorderService.SetupBorder(displaySettings.borderImage, gRomHeader.gameCode);
-    }
+    gGbaBorderService.SetupBorder(displaySettings.borderImage, gRomHeader.gameCode);
 
     // Do not clear ewram before we read argv
     memset((void*)0x02000000, 0, 256 * 1024);
